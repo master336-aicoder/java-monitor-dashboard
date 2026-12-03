@@ -11,7 +11,7 @@
     <div class="row g-3 section-gap">
       <div v-for="t in templates" :key="t.id" class="col-6 col-lg-3">
         <div class="card stat-card">
-          <div class="stat-label">{{ t.type }}</div>
+          <div class="stat-label">{{ typeLabel(t.type) }}</div>
           <div class="fw-600">{{ t.name }}</div>
           <div class="stat-hint">{{ t.enabled === 1 ? '可用' : '停用' }}</div>
         </div>
@@ -100,6 +100,17 @@ const form = reactive({ name: '', templateId: null, params: '{}' })
 
 function templateName (id) {
   return templates.value.find((t) => t.id === id)?.name || '—'
+}
+
+const TYPE_LABELS = {
+  HOST: '主机清单',
+  COMPONENT: '中间件清单',
+  ALERT: '告警汇总',
+  OS_VERSION: '操作系统版本与生命周期'
+}
+
+function typeLabel (type) {
+  return TYPE_LABELS[type] || type || '—'
 }
 
 function formatSize (bytes) {
