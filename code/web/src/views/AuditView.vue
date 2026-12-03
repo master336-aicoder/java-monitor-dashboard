@@ -17,7 +17,7 @@
         <thead><tr><th>时间</th><th>用户</th><th>动作</th><th>资源</th><th>资源 ID</th><th>IP</th><th>结果</th><th>Trace ID</th></tr></thead>
         <tbody>
           <tr v-for="l in rows" :key="l.id">
-            <td class="text-muted-3">{{ l.createdAt }}</td>
+            <td class="text-muted-3">{{ formatDateTime(l.createdAt) }}</td>
             <td>{{ l.username || '—' }}</td>
             <td class="mono">{{ l.action }}</td>
             <td>{{ l.resource }}</td>
@@ -43,6 +43,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { auditApi } from '../api'
 import AppPagination from '../components/AppPagination.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const total = ref(0)

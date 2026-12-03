@@ -16,7 +16,7 @@
             <td class="mono">{{ c.cfgKey }}</td>
             <td class="mono text-truncate" style="max-width: 280px">{{ c.cfgValue }}</td>
             <td>{{ c.remark || '—' }}</td>
-            <td class="text-muted-3">{{ c.updatedAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(c.updatedAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openEdit(c)">编辑</button>
               <button class="btn btn-outline-danger btn-sm" @click="remove(c)">删除</button>
@@ -42,6 +42,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { configApi } from '../api'
 import ModalDialog from '../components/ModalDialog.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const showForm = ref(false)

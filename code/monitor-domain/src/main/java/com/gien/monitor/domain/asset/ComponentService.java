@@ -91,6 +91,9 @@ public class ComponentService {
         }
         Map<String, Object> result = new HashMap<>();
         result.put("total", all.size());
+        result.put("running", byStatus.getOrDefault("RUNNING", 0L));
+        result.put("abnormal", byStatus.getOrDefault("ABNORMAL", 0L));
+        result.put("stopped", byStatus.getOrDefault("STOPPED", 0L));
         result.put("byType", byType);
         result.put("byStatus", byStatus);
         return result;

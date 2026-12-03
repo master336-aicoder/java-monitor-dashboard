@@ -47,7 +47,7 @@
             <td>{{ h.importance || '—' }}</td>
             <td>{{ h.collectMode === 'AGENT' ? 'Agent' : '主动检查' }}</td>
             <td><StatusBadge :value="h.status" kind="host" /></td>
-            <td class="text-muted-3">{{ h.lastHeartbeatAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(h.lastHeartbeatAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openEdit(h)">编辑</button>
               <button class="btn btn-outline-danger btn-sm" @click="remove(h)">删除</button>
@@ -99,6 +99,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const total = ref(0)

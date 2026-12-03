@@ -94,6 +94,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ChartBox from '../components/ChartBox.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const definitions = ref([])
 const defRows = ref([])
@@ -117,11 +118,14 @@ const objectOptions = computed(() =>
 const chartOption = computed(() => {
   if (!series.value.length) return null
   return {
-    grid: { left: 56, right: 20, top: 24, bottom: 44 },
-    tooltip: { trigger: 'axis' },
+    grid: { left: 8, right: 24, top: 24, bottom: 8, containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      valueFormatter: (v) => (v === null || v === undefined ? '—' : String(v))
+    },
     xAxis: {
       type: 'category',
-      data: series.value.map((p) => p.timestamp),
+      data: series.value.map((p) => formatDateTime(p.timestamp)),
       axisLabel: { fontSize: 10, color: '#8a94a6', rotate: 30 },
       axisLine: { lineStyle: { color: '#e4e8ee' } }
     },
@@ -147,8 +151,8 @@ async function loadDefs () {
 
 function reload () { page.value = 1; loadDefs() }
 
-async function loadSeries () {
-  if (!query.objectId) { toast('请选择对象', 'warning'); return }
+async function loadSeries (silent = false) {
+  if (!query.objectId) { if (!silent) toast('请选择对象', 'warning'); return }
   const to = Date.now()
   const from = to - query.hours * 3600 * 1000
   try {
@@ -156,8 +160,8 @@ async function loadSeries () {
       objectType: query.objectType, objectId: query.objectId,
       metricKey: query.metricKey, from, to, maxPoints: 400
     })
-    if (!series.value.length) toast('所选范围内没有数据', 'info')
-  } catch (e) { toast(e.message, 'danger') }
+    if (!series.value.length && !silent) toast('所选范围内没有数据', 'info')
+  } catch (e) { if (!silent) toast(e.message, 'danger') }
 }
 
 async function saveDef () {
@@ -187,5 +191,7 @@ onMounted(async () => {
   components.value = await componentApi.all().catch(() => [])
   query.objectId = objectOptions.value[0]?.value || ''
   loadDefs()
+  // Render the default series straight away so the panel is never an empty box.
+  await loadSeries(true)
 })
 </script>

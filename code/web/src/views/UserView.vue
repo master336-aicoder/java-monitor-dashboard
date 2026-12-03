@@ -22,7 +22,7 @@
             <td>{{ u.email || '—' }}</td>
             <td class="mono">{{ u.phone || '—' }}</td>
             <td><StatusBadge :value="u.status === 'ACTIVE' || u.status === '1'" kind="enabled" /></td>
-            <td class="text-muted-3">{{ u.lastLoginAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(u.lastLoginAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openEdit(u)">编辑</button>
               <button class="btn btn-outline-primary btn-sm me-1" @click="resetPassword(u)">重置密码</button>
@@ -70,6 +70,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const total = ref(0)

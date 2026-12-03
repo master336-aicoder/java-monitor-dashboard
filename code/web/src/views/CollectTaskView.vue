@@ -24,7 +24,7 @@
             <td class="mono">{{ t.cron || '—' }}</td>
             <td>{{ t.timeoutMs || 5000 }} ms</td>
             <td><StatusBadge :value="t.enabled === 1" kind="enabled" /></td>
-            <td class="text-muted-3">{{ t.lastRunAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(t.lastRunAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-primary btn-sm me-1" @click="runNow(t)">立即执行</button>
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openRuns(t)">执行记录</button>
@@ -74,8 +74,8 @@
           <tr v-for="r in runs" :key="r.id">
             <td class="mono">{{ r.runId }}</td>
             <td><StatusBadge :value="r.status" kind="run" /></td>
-            <td class="text-muted-3">{{ r.startedAt || '—' }}</td>
-            <td class="text-muted-3">{{ r.finishedAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(r.startedAt) }}</td>
+            <td class="text-muted-3">{{ formatDateTime(r.finishedAt) }}</td>
             <td>{{ r.successCount ?? 0 }} / {{ r.failCount ?? 0 }}</td>
             <td class="text-end"><button class="btn btn-outline-secondary btn-sm" @click="loadLogs(r)">查看</button></td>
           </tr>
@@ -97,6 +97,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const total = ref(0)

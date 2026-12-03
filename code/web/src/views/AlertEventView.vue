@@ -49,8 +49,8 @@
             <td class="text-end">{{ a.value ?? '—' }}</td>
             <td class="text-end">{{ a.threshold ?? '—' }}</td>
             <td><StatusBadge :value="a.status" kind="alert" /></td>
-            <td class="text-muted-3">{{ a.firstAt }}</td>
-            <td class="text-muted-3">{{ a.lastAt }}</td>
+            <td class="text-muted-3">{{ formatDateTime(a.firstAt) }}</td>
+            <td class="text-muted-3">{{ formatDateTime(a.lastAt) }}</td>
             <td>{{ a.notifyCount ?? 0 }}</td>
             <td class="text-end">
               <button v-if="a.status !== 'ACK' && a.status !== 'CLOSED'" class="btn btn-outline-primary btn-sm me-1" @click="ack(a)">确认</button>
@@ -77,6 +77,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const rows = ref([])
 const total = ref(0)

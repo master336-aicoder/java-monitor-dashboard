@@ -68,7 +68,7 @@
               <tr v-for="m in latestRows" :key="m.key">
                 <td>{{ m.name }} <span class="mono text-muted-3">{{ m.key }}</span></td>
                 <td class="text-end">{{ m.value ?? '—' }}</td>
-                <td class="text-muted-3">{{ m.ts || '—' }}</td>
+                <td class="text-muted-3">{{ formatDateTime(m.ts) }}</td>
               </tr>
               <tr v-if="!latestRows.length"><td colspan="3"><div class="empty-state"><i class="bi bi-database"></i>暂无最新值</div></td></tr>
             </tbody>
@@ -86,6 +86,7 @@ import { hostApi, metricApi } from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const route = useRoute()
 const hostId = route.params.id

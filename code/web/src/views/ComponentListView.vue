@@ -48,7 +48,7 @@
             <td class="mono">{{ c.port || '—' }}</td>
             <td>{{ c.bizSystem || '—' }}</td>
             <td><StatusBadge :value="c.status" kind="component" /></td>
-            <td class="text-muted-3">{{ c.lastCheckAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(c.lastCheckAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openEdit(c)">编辑</button>
               <button class="btn btn-outline-danger btn-sm" @click="remove(c)">删除</button>
@@ -121,6 +121,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const compTypes = ['TOMCAT', 'NGINX', 'REDIS', 'MYSQL', 'ORACLE', 'KAFKA', 'RABBITMQ', 'ELASTICSEARCH', 'ZOOKEEPER', 'ROCKETMQ', 'WEBLOGIC', 'OTHER']
 const rows = ref([])

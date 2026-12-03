@@ -3,7 +3,7 @@
     <div class="d-flex justify-content-between align-items-end section-gap">
       <div>
         <h1 class="page-title">运维总览</h1>
-        <p class="page-subtitle">数据生成时间：{{ data.generatedAt || '—' }}</p>
+        <p class="page-subtitle">数据生成时间：{{ generatedAtText }}</p>
       </div>
       <button class="btn btn-outline-primary btn-sm" @click="load"><i class="bi bi-arrow-clockwise"></i> 刷新</button>
     </div>
@@ -40,7 +40,7 @@
         <div class="card stat-card">
           <div class="stat-label">采集任务</div>
           <div class="stat-value">{{ data.collection?.tasks ?? 0 }}</div>
-          <div class="stat-hint">启用 {{ data.collection?.enabled ?? 0 }} · 最近执行 {{ data.collection?.lastRunAt || '—' }}</div>
+          <div class="stat-hint">启用 {{ data.collection?.enabled ?? 0 }} · 最近执行 {{ formatDateTime(data.collection?.lastRunAt) }}</div>
         </div>
       </div>
     </div>
@@ -56,7 +56,7 @@
                 <td>{{ row.hostname }}</td>
                 <td class="mono">{{ row.ip || '—' }}</td>
                 <td class="text-end">{{ formatPercent(row.value) }}</td>
-                <td class="text-muted-3">{{ row.ts }}</td>
+                <td class="text-muted-3">{{ formatDateTime(row.ts) }}</td>
               </tr>
               <tr v-if="!(data.topHosts || []).length">
                 <td colspan="4"><div class="empty-state"><i class="bi bi-inbox"></i>暂无指标数据，请先配置采集任务</div></td>
@@ -89,7 +89,7 @@
             <td class="mono">{{ a.metricKey }}</td>
             <td>{{ a.value }}</td>
             <td><StatusBadge :value="a.status" kind="alert" /></td>
-            <td class="text-muted-3">{{ a.firstAt }}</td>
+            <td class="text-muted-3">{{ formatDateTime(a.firstAt) }}</td>
           </tr>
           <tr v-if="!(data.recentAlerts || []).length">
             <td colspan="7"><div class="empty-state"><i class="bi bi-shield-check"></i>当前没有告警记录</div></td>
@@ -106,8 +106,11 @@ import { overviewApi } from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const data = ref({})
+
+const generatedAtText = computed(() => formatDateTime(data.value.generatedAt))
 
 const osChartOption = computed(() => {
   const byOs = data.value.hosts?.byOsType || {}

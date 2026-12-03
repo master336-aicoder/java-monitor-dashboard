@@ -158,6 +158,9 @@ public class HostService {
         }
         Map<String, Object> result = new HashMap<>();
         result.put("total", hosts.size());
+        result.put("online", byStatus.getOrDefault("ONLINE", 0L));
+        result.put("offline", byStatus.getOrDefault("OFFLINE", 0L));
+        result.put("unknown", hosts.size() - byStatus.getOrDefault("ONLINE", 0L) - byStatus.getOrDefault("OFFLINE", 0L));
         result.put("byStatus", byStatus);
         result.put("byOsType", byOsType);
         result.put("byEnv", byEnv);

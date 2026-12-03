@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { auth } from '../stores/auth'
+import { auth, clearSession } from '../stores/auth'
 
 const http = axios.create({
   baseURL: import.meta.env.BASE_URL + 'api/v1',
@@ -26,16 +26,27 @@ http.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const body = error.response?.data
-    const message = body?.message || error.message || 'Request failed'
+    const message = body?.message || friendlyMessage(status, error.message)
     if (status === 401) {
-      auth.clear()
-      if (!location.hash.includes('/login')) {
+      clearSession()
+      if (!location.pathname.endsWith('/login')) {
         location.href = import.meta.env.BASE_URL + 'login'
       }
     }
     return Promise.reject(new Error(message))
   }
 )
+
+// Network-level failures carry an English axios message, map them to copy that
+// matches the rest of the console.
+function friendlyMessage (status, raw) {
+  if (status === 403) return '没有访问权限，请联系管理员'
+  if (status === 404) return '请求的资源不存在'
+  if (status === 429) return '请求过于频繁，请稍后重试'
+  if (status >= 500) return '服务暂时不可用，请稍后重试'
+  if (!status) return '网络连接失败，请检查后端服务是否可用'
+  return raw || '请求失败'
+}
 
 function randomTraceId () {
   const hex = '0123456789abcdef'

@@ -28,8 +28,8 @@
             <td>{{ templateName(t.templateId) }}</td>
             <td><StatusBadge :value="t.status" kind="run" /></td>
             <td>{{ formatSize(t.fileSize) }}</td>
-            <td class="text-muted-3">{{ t.createdAt || '—' }}</td>
-            <td class="text-muted-3">{{ t.finishedAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(t.createdAt) }}</td>
+            <td class="text-muted-3">{{ formatDateTime(t.finishedAt) }}</td>
             <td class="text-end">
               <button class="btn btn-outline-primary btn-sm me-1" @click="generate(t)">生成</button>
               <button class="btn btn-outline-secondary btn-sm me-1" :disabled="!t.filePath" @click="download(t)">下载</button>
@@ -53,7 +53,7 @@
             <td class="mono">{{ s.cron }}</td>
             <td>{{ s.receivers || '—' }}</td>
             <td><StatusBadge :value="s.enabled === 1" kind="enabled" /></td>
-            <td class="text-muted-3">{{ s.lastRunAt || '—' }}</td>
+            <td class="text-muted-3">{{ formatDateTime(s.lastRunAt) }}</td>
             <td class="text-end"><button class="btn btn-outline-danger btn-sm" @click="removeSub(s)">删除</button></td>
           </tr>
           <tr v-if="!subscriptions.length"><td colspan="7" class="text-center text-muted-3 py-3">暂无订阅</td></tr>
@@ -87,6 +87,7 @@ import AppPagination from '../components/AppPagination.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const templates = ref([])
 const tasks = ref([])

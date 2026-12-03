@@ -19,6 +19,7 @@ const MAPS = {
   component: {
     RUNNING: ['badge-soft-success', '运行中'],
     STOPPED: ['badge-soft-danger', '已停止'],
+    ABNORMAL: ['badge-soft-danger', '异常'],
     DEGRADED: ['badge-soft-warning', '降级'],
     UNKNOWN: ['badge-soft-muted', '未知']
   },
