@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${MONITOR_DB_HOST:127.0.0.1}:${MONITOR_DB_PORT:3306}/${MONITOR_DB_NAME:monitor_prod}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${MONITOR_DB_USER:monitor}
+    password: ${MONITOR_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+
+server:
+  tomcat:
+    threads:
+      max: 400
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    root: WARN
+    com.gien.monitor: INFO

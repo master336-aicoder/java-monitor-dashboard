@@ -1,0 +1,182 @@
+package com.gien.monitor.alert.engine;
+
+import com.gien.monitor.alert.event.AlertEventService;
+import com.gien.monitor.alert.notify.NotifyDispatcher;
+import com.gien.monitor.alert.rule.AlertRuleService;
+import com.gien.monitor.common.metric.MetricPoint;
+import com.gien.monitor.dao.entity.AlertEvent;
+import com.gien.monitor.dao.entity.AlertRule;
+import com.gien.monitor.dao.entity.AlertSilence;
+import com.gien.monitor.dao.mapper.AlertSilenceMapper;
+import com.gien.monitor.metric.event.MetricIngestedEvent;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Evaluates every ingested sample against the enabled alert rules and drives the
+ * OK -> PENDING -> FIRING -> RESOLVED state machine.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AlertEngine {
+
+    private final AlertRuleService ruleService;
+    private final AlertEventService eventService;
+    private final ThresholdMatcher thresholdMatcher;
+    private final ExpressionEvaluator expressionEvaluator;
+    private final ObjectNameResolver nameResolver;
+    private final NotifyDispatcher notifyDispatcher;
+    private final AlertSilenceMapper silenceMapper;
+    private final ApplicationEventPublisher eventPublisher;
+
+    private final Map<String, Long> pendingSince = new ConcurrentHashMap<>();
+    private volatile List<AlertRule> ruleCache = List.of();
+    private volatile long ruleLoadedAt = 0L;
+
+    @EventListener
+    public void onMetricIngested(MetricIngestedEvent event) {
+        List<AlertRule> rules = rules();
+        if (rules.isEmpty()) {
+            return;
+        }
+        for (MetricPoint point : event.points()) {
+            for (AlertRule rule : rules) {
+                if (!matchesTarget(rule, point)) {
+                    continue;
+                }
+                try {
+                    evaluate(rule, point);
+                } catch (Exception ex) {
+                    log.warn("evaluate rule {} for {} failed: {}", rule.getId(), point.metricKey(), ex.getMessage());
+                }
+            }
+        }
+    }
+
+    private boolean matchesTarget(AlertRule rule, MetricPoint point) {
+        if (rule.getMetricKey() == null || !rule.getMetricKey().equals(point.metricKey())) {
+            return false;
+        }
+        if (rule.getObjectType() != null && !rule.getObjectType().isBlank()
+                && !rule.getObjectType().equalsIgnoreCase(point.objectType())) {
+            return false;
+        }
+        String scope = rule.getTargetScope();
+        if (scope != null && !scope.isBlank() && !"*".equals(scope)) {
+            return scope.contains(point.objectId());
+        }
+        return true;
+    }
+
+    private void evaluate(AlertRule rule, MetricPoint point) {
+        if ("NO_DATA".equalsIgnoreCase(rule.getRuleType())) {
+            return;
+        }
+        double threshold = rule.getThreshold() == null ? 0d : rule.getThreshold();
+        boolean breach;
+        if ("EXPRESSION".equalsIgnoreCase(rule.getRuleType())) {
+            breach = expressionEvaluator.evaluate(rule.getExpr(), point.value(), threshold);
+        } else {
+            breach = thresholdMatcher.match(rule.getOperator(), point.value(), threshold);
+        }
+        String key = rule.getId() + "|" + point.objectId();
+        if (!breach) {
+            pendingSince.remove(key);
+            AlertEvent open = eventService.findOpen(rule.getId(), point.objectId());
+            if (open != null && !"ACK".equals(open.getStatus())) {
+                open.setStatus("RESOLVED");
+                open.setCloseAt(LocalDateTime.now());
+                open.setUpdatedAt(LocalDateTime.now());
+                open.setLastAt(LocalDateTime.now());
+                eventService.save(open);
+                eventPublisher.publishEvent(new AlertChangedEvent("RESOLVED", open));
+            }
+            return;
+        }
+        if (isSilenced(rule.getId(), point.objectId())) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long duration = (rule.getDurationSec() == null ? 0 : rule.getDurationSec()) * 1000L;
+        Long since = pendingSince.putIfAbsent(key, now);
+        long firstBreach = since == null ? now : since;
+        AlertEvent open = eventService.findOpen(rule.getId(), point.objectId());
+        if (open == null) {
+            open = new AlertEvent();
+            open.setRuleId(rule.getId());
+            open.setRuleName(rule.getName());
+            open.setObjectType(point.objectType());
+            open.setObjectId(point.objectId());
+            open.setObjectName(nameResolver.resolve(point.objectType(), point.objectId()));
+            open.setMetricKey(point.metricKey());
+            open.setLevel(rule.getLevel());
+            open.setStatus(duration > 0 ? "PENDING" : "FIRING");
+            open.setValue(point.value());
+            open.setThreshold(threshold);
+            open.setFirstAt(LocalDateTime.now());
+            open.setLastAt(LocalDateTime.now());
+            open.setNotifyCount(0);
+            open.setCreatedAt(LocalDateTime.now());
+            open.setUpdatedAt(LocalDateTime.now());
+            if ("FIRING".equals(open.getStatus())) {
+                open.setFiredAt(LocalDateTime.now());
+            }
+            eventService.save(open);
+            eventPublisher.publishEvent(new AlertChangedEvent(open.getStatus(), open));
+            if ("FIRING".equals(open.getStatus())) {
+                notifyDispatcher.dispatch(open);
+            }
+            return;
+        }
+        open.setValue(point.value());
+        open.setLastAt(LocalDateTime.now());
+        open.setUpdatedAt(LocalDateTime.now());
+        if ("PENDING".equals(open.getStatus()) && now - firstBreach >= duration) {
+            open.setStatus("FIRING");
+            open.setFiredAt(LocalDateTime.now());
+            eventService.save(open);
+            eventPublisher.publishEvent(new AlertChangedEvent("FIRING", open));
+            notifyDispatcher.dispatch(open);
+            return;
+        }
+        eventService.save(open);
+    }
+
+    private boolean isSilenced(Long ruleId, String objectId) {
+        LocalDateTime now = LocalDateTime.now();
+        List<AlertSilence> silences = silenceMapper.selectList(new LambdaQueryWrapper<AlertSilence>()
+                .eq(AlertSilence::getRuleId, ruleId)
+                .le(AlertSilence::getStartAt, now)
+                .ge(AlertSilence::getEndAt, now));
+        for (AlertSilence silence : silences) {
+            String expr = silence.getObjectExpr();
+            if (expr == null || expr.isBlank() || "*".equals(expr) || expr.contains(objectId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<AlertRule> rules() {
+        long now = System.currentTimeMillis();
+        if (now - ruleLoadedAt > 30_000L) {
+            ruleCache = ruleService.listEnabled();
+            ruleLoadedAt = now;
+        }
+        return ruleCache;
+    }
+
+    public void invalidateRuleCache() {
+        ruleLoadedAt = 0L;
+    }
+}

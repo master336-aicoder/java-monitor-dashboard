@@ -1,0 +1,11 @@
+{
+  "serverUrl": "https://monitor.example.com/monitor",
+  "agentId": "agent-6f1c9a3b7d20",
+  "token": "replace-with-the-token-issued-for-this-agent",
+  "intervalSeconds": 60,
+  "heartbeatSeconds": 30,
+  "queueCapacity": 5000,
+  "insecureSkipVerify": false,
+  "diskMounts": ["/"],
+  "netInterfaces": []
+}

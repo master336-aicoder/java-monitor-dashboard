@@ -1,0 +1,631 @@
+-- V1: baseline schema for monitor platform (MySQL 8.0)
+-- Generated from monitor-dao entities; keep in sync when entities change.
+
+CREATE TABLE IF NOT EXISTS `agent_config` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  agent_id VARCHAR(255) NULL,
+  config_version INT NULL,
+  content TEXT NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `agent` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  agent_id VARCHAR(255) NULL,
+  hostname VARCHAR(255) NULL,
+  ip VARCHAR(255) NULL,
+  version VARCHAR(255) NULL,
+  os_type VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  last_heartbeat_at DATETIME(3) NULL,
+  config_version INT NULL,
+  queue_size INT NULL,
+  dropped_count BIGINT NULL,
+  token_hash VARCHAR(255) NULL,
+  registered_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `alert_event` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  rule_id BIGINT NULL,
+  rule_name VARCHAR(255) NULL,
+  object_type VARCHAR(255) NULL,
+  object_id VARCHAR(255) NULL,
+  object_name VARCHAR(255) NULL,
+  metric_key VARCHAR(255) NULL,
+  level VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  value DOUBLE NULL,
+  threshold DOUBLE NULL,
+  first_at DATETIME(3) NULL,
+  last_at DATETIME(3) NULL,
+  fired_at DATETIME(3) NULL,
+  ack_at DATETIME(3) NULL,
+  ack_by VARCHAR(255) NULL,
+  close_at DATETIME(3) NULL,
+  close_by VARCHAR(255) NULL,
+  close_note TEXT NULL,
+  notify_count INT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `alert_notify_log` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  event_id BIGINT NULL,
+  channel_id BIGINT NULL,
+  channel_type VARCHAR(255) NULL,
+  target TEXT NULL,
+  status VARCHAR(255) NULL,
+  error VARCHAR(255) NULL,
+  cost_ms INT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `alert_rule` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  object_type VARCHAR(255) NULL,
+  metric_key VARCHAR(255) NULL,
+  rule_type VARCHAR(255) NULL,
+  operator VARCHAR(255) NULL,
+  threshold DOUBLE NULL,
+  duration_sec INT NULL,
+  level VARCHAR(255) NULL,
+  expr TEXT NULL,
+  target_scope TEXT NULL,
+  enabled INT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `alert_silence` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  rule_id BIGINT NULL,
+  object_expr VARCHAR(255) NULL,
+  start_at DATETIME(3) NULL,
+  end_at DATETIME(3) NULL,
+  reason VARCHAR(255) NULL,
+  created_by VARCHAR(255) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `audit_log` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  trace_id VARCHAR(255) NULL,
+  user_id BIGINT NULL,
+  username VARCHAR(255) NULL,
+  action VARCHAR(255) NULL,
+  resource VARCHAR(255) NULL,
+  resource_id VARCHAR(255) NULL,
+  detail TEXT NULL,
+  ip VARCHAR(255) NULL,
+  result VARCHAR(255) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `cluster` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  comp_type VARCHAR(255) NULL,
+  mode VARCHAR(255) NULL,
+  biz_system VARCHAR(255) NULL,
+  remark TEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `collect_run` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  task_id BIGINT NULL,
+  run_id VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  started_at DATETIME(3) NULL,
+  finished_at DATETIME(3) NULL,
+  total_count INT NULL,
+  success_count INT NULL,
+  fail_count INT NULL,
+  message TEXT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `collect_run_log` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  run_id VARCHAR(255) NULL,
+  target TEXT NULL,
+  status VARCHAR(255) NULL,
+  cost_ms INT NULL,
+  error_code VARCHAR(255) NULL,
+  message TEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `collect_task` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  plugin_code VARCHAR(255) NULL,
+  target_type VARCHAR(255) NULL,
+  target_expr TEXT NULL,
+  cron VARCHAR(255) NULL,
+  timeout_ms INT NULL,
+  enabled INT NULL,
+  params TEXT NULL,
+  last_run_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `component` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  comp_type VARCHAR(255) NULL,
+  name VARCHAR(255) NULL,
+  version VARCHAR(255) NULL,
+  port INT NULL,
+  status VARCHAR(255) NULL,
+  cluster_id BIGINT NULL,
+  env VARCHAR(255) NULL,
+  biz_system VARCHAR(255) NULL,
+  last_check_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `dashboard` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  owner_id BIGINT NULL,
+  shared INT NULL,
+  layout TEXT NULL,
+  panels TEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hostname VARCHAR(255) NULL,
+  ip VARCHAR(255) NULL,
+  os_type VARCHAR(255) NULL,
+  os_name VARCHAR(255) NULL,
+  os_version VARCHAR(255) NULL,
+  os_arch VARCHAR(255) NULL,
+  kernel_version VARCHAR(255) NULL,
+  biz_system VARCHAR(255) NULL,
+  env VARCHAR(255) NULL,
+  importance VARCHAR(255) NULL,
+  owner VARCHAR(255) NULL,
+  idc VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  agent_id VARCHAR(255) NULL,
+  collect_mode VARCHAR(255) NULL,
+  cpu_cores INT NULL,
+  mem_total_mb BIGINT NULL,
+  disk_total_gb DOUBLE NULL,
+  last_heartbeat_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_disk` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  device VARCHAR(255) NULL,
+  mount_point VARCHAR(255) NULL,
+  fs_type VARCHAR(255) NULL,
+  total_gb DOUBLE NULL,
+  used_gb DOUBLE NULL,
+  used_pct DOUBLE NULL,
+  collected_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_group` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  parent_id BIGINT NULL,
+  remark TEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_group_member` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  group_id BIGINT NULL,
+  host_id BIGINT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_hw_inventory` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  cpu_model VARCHAR(255) NULL,
+  cpu_sockets INT NULL,
+  cpu_cores INT NULL,
+  cpu_threads INT NULL,
+  mem_modules VARCHAR(255) NULL,
+  gpu VARCHAR(255) NULL,
+  disk_count INT NULL,
+  nic_count INT NULL,
+  collected_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_nic` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  name VARCHAR(255) NULL,
+  mac VARCHAR(255) NULL,
+  ipv4 VARCHAR(255) NULL,
+  speed_mbps INT NULL,
+  link_status VARCHAR(255) NULL,
+  collected_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `host_tag` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  tag_key VARCHAR(255) NULL,
+  tag_value VARCHAR(255) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `lifecycle_entry` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  product_type VARCHAR(255) NULL,
+  product VARCHAR(255) NULL,
+  version VARCHAR(255) NULL,
+  eol_date DATETIME(3) NULL,
+  eol_status VARCHAR(255) NULL,
+  source_url VARCHAR(255) NULL,
+  remark TEXT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `metric_agg` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  object_type VARCHAR(255) NULL,
+  object_id VARCHAR(255) NULL,
+  metric_key VARCHAR(255) NULL,
+  ts DATETIME(3) NULL,
+  value_min DOUBLE NULL,
+  value_max DOUBLE NULL,
+  value_avg DOUBLE NULL,
+  value_sum DOUBLE NULL,
+  sample_count INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `metric_definition` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  metric_key VARCHAR(255) NULL,
+  name VARCHAR(255) NULL,
+  category VARCHAR(255) NULL,
+  unit VARCHAR(255) NULL,
+  value_type VARCHAR(255) NULL,
+  object_type VARCHAR(255) NULL,
+  description TEXT NULL,
+  enabled INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `metric_raw` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  object_type VARCHAR(255) NULL,
+  object_id VARCHAR(255) NULL,
+  metric_key VARCHAR(255) NULL,
+  ts DATETIME(3) NULL,
+  value DOUBLE NULL,
+  labels TEXT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `notify_channel` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  type VARCHAR(255) NULL,
+  config TEXT NULL,
+  enabled INT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `notify_policy` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  level VARCHAR(255) NULL,
+  biz_system VARCHAR(255) NULL,
+  channel_ids TEXT NULL,
+  oncall_id BIGINT NULL,
+  time_window TEXT NULL,
+  enabled INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `oncall_schedule` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  group_name VARCHAR(255) NULL,
+  members VARCHAR(255) NULL,
+  rotation VARCHAR(255) NULL,
+  start_date DATETIME(3) NULL,
+  end_date DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `os_patch` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  patch_no VARCHAR(255) NULL,
+  title VARCHAR(255) NULL,
+  installed_at DATETIME(3) NULL,
+  source VARCHAR(255) NULL,
+  collected_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `os_version_info` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  host_id BIGINT NULL,
+  os_type VARCHAR(255) NULL,
+  os_name VARCHAR(255) NULL,
+  os_version VARCHAR(255) NULL,
+  build_no VARCHAR(255) NULL,
+  kernel VARCHAR(255) NULL,
+  eol_date DATETIME(3) NULL,
+  support_status VARCHAR(255) NULL,
+  collected_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `report_subscription` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  template_id BIGINT NULL,
+  cron VARCHAR(255) NULL,
+  receivers TEXT NULL,
+  enabled INT NULL,
+  last_run_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `report_task` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  template_id BIGINT NULL,
+  name VARCHAR(255) NULL,
+  params TEXT NULL,
+  status VARCHAR(255) NULL,
+  file_path VARCHAR(255) NULL,
+  file_size BIGINT NULL,
+  download_token VARCHAR(255) NULL,
+  expire_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  finished_at DATETIME(3) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `report_template` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NULL,
+  type VARCHAR(255) NULL,
+  params TEXT NULL,
+  enabled INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_config` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  cfg_key VARCHAR(255) NULL,
+  cfg_value VARCHAR(255) NULL,
+  remark TEXT NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_dict` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  dict_code VARCHAR(255) NULL,
+  item_value VARCHAR(255) NULL,
+  item_label VARCHAR(255) NULL,
+  sort_no INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_permission` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(255) NULL,
+  name VARCHAR(255) NULL,
+  type VARCHAR(255) NULL,
+  parent_code VARCHAR(255) NULL,
+  path VARCHAR(255) NULL,
+  icon VARCHAR(255) NULL,
+  sort_no INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_role` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(255) NULL,
+  name VARCHAR(255) NULL,
+  remark TEXT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_role_permission` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  role_id BIGINT NULL,
+  permission_code VARCHAR(255) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_user` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  username VARCHAR(255) NULL,
+  password VARCHAR(255) NULL,
+  real_name VARCHAR(255) NULL,
+  email VARCHAR(255) NULL,
+  phone VARCHAR(255) NULL,
+  status VARCHAR(255) NULL,
+  last_login_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted INT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `sys_user_role` (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id BIGINT NULL,
+  role_id BIGINT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ---------------------------------------------------------------------------
+-- Indexes for hot query paths
+-- ---------------------------------------------------------------------------
+CREATE INDEX idx_host_ip ON host (ip);
+CREATE INDEX idx_host_status ON host (status);
+CREATE INDEX idx_host_agent ON host (agent_id);
+CREATE INDEX idx_host_biz ON host (biz_system, env);
+CREATE INDEX idx_component_host ON component (host_id);
+CREATE INDEX idx_component_type ON component (comp_type, status);
+CREATE INDEX idx_collect_run_task ON collect_run (task_id, started_at);
+CREATE INDEX idx_collect_run_log_run ON collect_run_log (run_id);
+CREATE INDEX idx_alert_event_status ON alert_event (status, level);
+CREATE INDEX idx_alert_event_time ON alert_event (first_at);
+CREATE INDEX idx_alert_event_object ON alert_event (object_type, object_id);
+CREATE INDEX idx_audit_log_time ON audit_log (created_at);
+CREATE INDEX idx_os_version_host ON os_version_info (host_id);
+CREATE INDEX idx_metric_definition_key ON metric_definition (metric_key);
+
+-- ---------------------------------------------------------------------------
+-- Time series storage: raw (15d) + rollups (1m/5m/1h)
+-- Partitioned by day range; add partitions during maintenance windows.
+-- ---------------------------------------------------------------------------
+ALTER TABLE metric_raw
+  DROP PRIMARY KEY,
+  ADD PRIMARY KEY (id, ts),
+  ADD KEY idx_metric_raw_lookup (object_type, object_id, metric_key, ts)
+  PARTITION BY RANGE (TO_DAYS(ts)) (
+    PARTITION p202612 VALUES LESS THAN (TO_DAYS('2027-01-01')),
+    PARTITION p202701 VALUES LESS THAN (TO_DAYS('2027-02-01')),
+    PARTITION p202702 VALUES LESS THAN (TO_DAYS('2027-03-01')),
+    PARTITION p202703 VALUES LESS THAN (TO_DAYS('2027-04-01')),
+    PARTITION p202704 VALUES LESS THAN (TO_DAYS('2027-05-01')),
+    PARTITION p202705 VALUES LESS THAN (TO_DAYS('2027-06-01')),
+    PARTITION p202706 VALUES LESS THAN (TO_DAYS('2027-07-01')),
+    PARTITION p202707 VALUES LESS THAN (TO_DAYS('2027-08-01')),
+    PARTITION p202708 VALUES LESS THAN (TO_DAYS('2027-09-01')),
+    PARTITION p202709 VALUES LESS THAN (TO_DAYS('2027-10-01')),
+    PARTITION p202710 VALUES LESS THAN (TO_DAYS('2027-11-01')),
+    PARTITION p202711 VALUES LESS THAN (TO_DAYS('2027-12-01')),
+    PARTITION p202712 VALUES LESS THAN (TO_DAYS('2028-01-01')),
+    PARTITION pmax VALUES LESS THAN MAXVALUE
+  );
+
+CREATE TABLE IF NOT EXISTS metric_1m (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  object_type VARCHAR(64) NOT NULL,
+  object_id VARCHAR(128) NOT NULL,
+  metric_key VARCHAR(128) NOT NULL,
+  ts DATETIME(3) NOT NULL,
+  value_min DOUBLE NULL,
+  value_max DOUBLE NULL,
+  value_avg DOUBLE NULL,
+  value_sum DOUBLE NULL,
+  sample_count INT NULL,
+  PRIMARY KEY (id, ts),
+  UNIQUE KEY uk_metric_1m (object_type, object_id, metric_key, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+PARTITION BY RANGE (TO_DAYS(ts)) (
+  PARTITION p202612 VALUES LESS THAN (TO_DAYS('2027-01-01')),
+  PARTITION p202701 VALUES LESS THAN (TO_DAYS('2027-02-01')),
+  PARTITION p202702 VALUES LESS THAN (TO_DAYS('2027-03-01')),
+  PARTITION p202703 VALUES LESS THAN (TO_DAYS('2027-04-01')),
+  PARTITION p202704 VALUES LESS THAN (TO_DAYS('2027-05-01')),
+  PARTITION p202705 VALUES LESS THAN (TO_DAYS('2027-06-01')),
+  PARTITION p202706 VALUES LESS THAN (TO_DAYS('2027-07-01')),
+  PARTITION p202707 VALUES LESS THAN (TO_DAYS('2027-08-01')),
+  PARTITION p202708 VALUES LESS THAN (TO_DAYS('2027-09-01')),
+  PARTITION p202709 VALUES LESS THAN (TO_DAYS('2027-10-01')),
+  PARTITION p202710 VALUES LESS THAN (TO_DAYS('2027-11-01')),
+  PARTITION p202711 VALUES LESS THAN (TO_DAYS('2027-12-01')),
+  PARTITION p202712 VALUES LESS THAN (TO_DAYS('2028-01-01')),
+  PARTITION pmax VALUES LESS THAN MAXVALUE
+);
+
+CREATE TABLE IF NOT EXISTS metric_5m (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  object_type VARCHAR(64) NOT NULL,
+  object_id VARCHAR(128) NOT NULL,
+  metric_key VARCHAR(128) NOT NULL,
+  ts DATETIME(3) NOT NULL,
+  value_min DOUBLE NULL,
+  value_max DOUBLE NULL,
+  value_avg DOUBLE NULL,
+  value_sum DOUBLE NULL,
+  sample_count INT NULL,
+  PRIMARY KEY (id, ts),
+  UNIQUE KEY uk_metric_5m (object_type, object_id, metric_key, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+PARTITION BY RANGE (TO_DAYS(ts)) (
+  PARTITION p202612 VALUES LESS THAN (TO_DAYS('2027-01-01')),
+  PARTITION p202701 VALUES LESS THAN (TO_DAYS('2027-02-01')),
+  PARTITION p202702 VALUES LESS THAN (TO_DAYS('2027-03-01')),
+  PARTITION p202703 VALUES LESS THAN (TO_DAYS('2027-04-01')),
+  PARTITION p202704 VALUES LESS THAN (TO_DAYS('2027-05-01')),
+  PARTITION p202705 VALUES LESS THAN (TO_DAYS('2027-06-01')),
+  PARTITION p202706 VALUES LESS THAN (TO_DAYS('2027-07-01')),
+  PARTITION p202707 VALUES LESS THAN (TO_DAYS('2027-08-01')),
+  PARTITION p202708 VALUES LESS THAN (TO_DAYS('2027-09-01')),
+  PARTITION p202709 VALUES LESS THAN (TO_DAYS('2027-10-01')),
+  PARTITION p202710 VALUES LESS THAN (TO_DAYS('2027-11-01')),
+  PARTITION p202711 VALUES LESS THAN (TO_DAYS('2027-12-01')),
+  PARTITION p202712 VALUES LESS THAN (TO_DAYS('2028-01-01')),
+  PARTITION pmax VALUES LESS THAN MAXVALUE
+);
+CREATE TABLE IF NOT EXISTS metric_1h (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  object_type VARCHAR(64) NOT NULL,
+  object_id VARCHAR(128) NOT NULL,
+  metric_key VARCHAR(128) NOT NULL,
+  ts DATETIME(3) NOT NULL,
+  value_min DOUBLE NULL,
+  value_max DOUBLE NULL,
+  value_avg DOUBLE NULL,
+  value_sum DOUBLE NULL,
+  sample_count INT NULL,
+  PRIMARY KEY (id, ts),
+  UNIQUE KEY uk_metric_1h (object_type, object_id, metric_key, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+PARTITION BY RANGE (TO_DAYS(ts)) (
+  PARTITION p202612 VALUES LESS THAN (TO_DAYS('2027-01-01')),
+  PARTITION p202701 VALUES LESS THAN (TO_DAYS('2027-02-01')),
+  PARTITION p202702 VALUES LESS THAN (TO_DAYS('2027-03-01')),
+  PARTITION p202703 VALUES LESS THAN (TO_DAYS('2027-04-01')),
+  PARTITION p202704 VALUES LESS THAN (TO_DAYS('2027-05-01')),
+  PARTITION p202705 VALUES LESS THAN (TO_DAYS('2027-06-01')),
+  PARTITION p202706 VALUES LESS THAN (TO_DAYS('2027-07-01')),
+  PARTITION p202707 VALUES LESS THAN (TO_DAYS('2027-08-01')),
+  PARTITION p202708 VALUES LESS THAN (TO_DAYS('2027-09-01')),
+  PARTITION p202709 VALUES LESS THAN (TO_DAYS('2027-10-01')),
+  PARTITION p202710 VALUES LESS THAN (TO_DAYS('2027-11-01')),
+  PARTITION p202711 VALUES LESS THAN (TO_DAYS('2027-12-01')),
+  PARTITION p202712 VALUES LESS THAN (TO_DAYS('2028-01-01')),
+  PARTITION pmax VALUES LESS THAN MAXVALUE
+);

@@ -1,0 +1,31 @@
+[Unit]
+Description=Monitor Platform Backend
+Documentation=file:/opt/monitor/README.md
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monitor
+Group=monitor
+WorkingDirectory=/opt/monitor
+EnvironmentFile=/opt/monitor/monitor.env
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/monitor/lib/monitor-bootstrap-1.0.0.jar --spring.profiles.active=prod
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+LimitNOFILE=65536
+
+# --- hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/monitor/logs /opt/monitor/reports
+
+StandardOutput=append:/opt/monitor/logs/stdout.log
+StandardError=append:/opt/monitor/logs/stderr.log
+
+[Install]
+WantedBy=multi-user.target

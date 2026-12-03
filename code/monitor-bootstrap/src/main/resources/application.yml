@@ -1,0 +1,125 @@
+server:
+  port: 18080
+  servlet:
+    context-path: /monitor
+    encoding:
+      charset: UTF-8
+      force: true
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript
+  tomcat:
+    threads:
+      max: 200
+    max-connections: 8192
+
+spring:
+  application:
+    name: monitor-platform
+  profiles:
+    active: dev
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: monitor-pool
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    encoding: UTF-8
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 0
+
+management:
+  server:
+    port: 18081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  # Redis is optional in phase 1: keep the health indicator off unless a Redis
+  # instance is actually provisioned, otherwise /actuator/health reports DOWN.
+  health:
+    redis:
+      enabled: ${MONITOR_REDIS_ENABLED:false}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    default-enum-type-handler: org.apache.ibatis.type.EnumOrdinalTypeHandler
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+monitor:
+  auth:
+    jwt-secret: ${MONITOR_JWT_SECRET:monitor-platform-dev-secret-change-me-in-production-0123456789}
+    access-ttl-seconds: 7200
+    refresh-ttl-seconds: 604800
+    issuer: monitor-platform
+  cors:
+    allowed-origins: ${MONITOR_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  metric:
+    retention:
+      raw-days: 15
+      one-minute-days: 90
+      five-minute-days: 365
+      one-hour-days: 1095
+  report:
+    output-dir: ${MONITOR_REPORT_DIR:./data/reports}
+  collect:
+    enabled: true
+    pool-size: 6
+  nacos:
+    enabled: false
+    server-addr: 127.0.0.1:8848
+    namespace:
+    group: DEFAULT_GROUP
+    service-name: monitor-platform
+  agent:
+    token-required: true
+    heartbeat-timeout-seconds: 180
+
+logging:
+  level:
+    root: INFO
+    com.gien.monitor: INFO
+    org.springframework.web: INFO

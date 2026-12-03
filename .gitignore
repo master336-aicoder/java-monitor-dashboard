@@ -1,0 +1,40 @@
+# ---- build output ----
+target/
+dist/
+build/
+out/
+*.class
+*.jar
+!code/**/lib/*.jar
+
+# ---- node ----
+node_modules/
+.vite/
+npm-debug.log*
+yarn-error.log*
+package-lock.json.bak
+
+# ---- go binaries ----
+code/agent/monitor-agent
+code/agent/monitor-agent.exe
+code/agent/monitor-agent-linux-amd64
+code/agent/monitor-agent-windows-amd64.exe
+
+# ---- runtime logs / temp ----
+logs/
+*.log
+!code/**/logback*.xml
+tmp/
+temp/
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- local secrets ----
+*.env.local
+application-local.yml
