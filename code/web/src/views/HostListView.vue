@@ -45,10 +45,10 @@
             <td>{{ h.bizSystem || '—' }}</td>
             <td>{{ h.env || '—' }}</td>
             <td>{{ h.importance || '—' }}</td>
-            <td>{{ h.collectMode === 'AGENT' ? 'Agent' : '主动检查' }}</td>
+            <td class="text-nowrap">{{ h.collectMode === 'AGENT' ? 'Agent' : '主动检查' }}</td>
             <td><StatusBadge :value="h.status" kind="host" /></td>
-            <td class="text-muted-3">{{ formatDateTime(h.lastHeartbeatAt) }}</td>
-            <td class="text-end">
+            <td class="text-muted-3 text-nowrap">{{ formatDateTime(h.lastHeartbeatAt) }}</td>
+            <td class="text-end text-nowrap">
               <button class="btn btn-outline-secondary btn-sm me-1" @click="openEdit(h)">编辑</button>
               <button class="btn btn-outline-danger btn-sm" @click="remove(h)">删除</button>
             </td>
