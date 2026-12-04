@@ -8,8 +8,9 @@
       <button class="btn btn-primary btn-sm" @click="openCreate"><i class="bi bi-plus-lg"></i> 新增版本条目</button>
     </div>
 
+    <div class="page-subtitle mb-2">统计口径：已纳管主机的操作系统版本 EOL 风险分布</div>
     <div class="row g-3 section-gap">
-      <div v-for="item in eolCards" :key="item.key" class="col-6 col-lg-3">
+      <div v-for="item in eolCards" :key="item.key" class="col-6 col-lg">
         <div class="card stat-card">
           <div class="stat-label">{{ item.label }}</div>
           <div class="stat-value" :class="item.cls">{{ item.value }}</div>
@@ -35,7 +36,7 @@
             <td>{{ e.productType }}</td>
             <td>{{ e.product }}</td>
             <td class="mono">{{ e.version }}</td>
-            <td>{{ e.eolDate || '—' }}</td>
+            <td>{{ fmtDate(e.eolDate) }}</td>
             <td><span class="badge" :class="eolClass(e)">{{ eolText(e) }}</span></td>
             <td class="text-truncate" style="max-width: 220px">{{ e.sourceUrl || '—' }}</td>
             <td>{{ e.remark || '—' }}</td>
@@ -82,7 +83,8 @@ const eolCards = computed(() => {
     { key: 'EXPIRED', label: '已过期', value: b.EXPIRED ?? 0, cls: 'text-danger', hint: '已超出厂商支持期限' },
     { key: 'WITHIN_90D', label: '90 天内到期', value: b.WITHIN_90D ?? 0, cls: 'text-warning', hint: '需尽快安排升级' },
     { key: 'WITHIN_180D', label: '180 天内到期', value: b.WITHIN_180D ?? 0, cls: '', hint: '纳入升级计划' },
-    { key: 'SUPPORTED', label: '支持中', value: b.SUPPORTED ?? 0, cls: 'text-success', hint: '在支持周期内' }
+    { key: 'SUPPORTED', label: '支持中', value: b.SUPPORTED ?? 0, cls: 'text-success', hint: '在支持周期内' },
+    { key: 'UNKNOWN', label: '未知 EOL', value: b.UNKNOWN ?? 0, cls: 'text-muted', hint: '厂商未公布支持期限' }
   ]
 })
 
@@ -91,8 +93,15 @@ function daysLeft (e) {
   return Math.ceil((new Date(e.eolDate).getTime() - Date.now()) / 86400000)
 }
 
+const STATUS_TEXT = { SUPPORTED: '支持中', EOL: '已过期', EOL_SOON: '即将到期', UNKNOWN: '未知' }
+
+function fmtDate (v) {
+  if (!v) return '—'
+  return String(v).slice(0, 10)
+}
+
 function eolText (e) {
-  if (e.eolStatus) return e.eolStatus
+  if (e.eolStatus) return STATUS_TEXT[e.eolStatus] || e.eolStatus
   const d = daysLeft(e)
   if (d === null) return '未知'
   if (d < 0) return '已过期'
@@ -102,8 +111,9 @@ function eolText (e) {
 
 function eolClass (e) {
   const d = daysLeft(e)
+  if (e.eolStatus === 'EOL' || (d !== null && d < 0)) return 'badge-soft-danger'
+  if (e.eolStatus === 'SUPPORTED') return 'badge-soft-success'
   if (d === null) return 'badge-soft-muted'
-  if (d < 0) return 'badge-soft-danger'
   if (d <= 90) return 'badge-soft-warning'
   return 'badge-soft-success'
 }
