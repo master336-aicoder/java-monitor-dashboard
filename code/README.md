@@ -177,6 +177,20 @@ OpenAPI：`http://127.0.0.1:18080/monitor/v3/api-docs`；Swagger UI：`http://12
   与《UI 设计规范》一致；220px 侧边栏 + 56px 顶栏。
 - 请求：`api/http.js` 统一注入 `Authorization: Bearer` 与 `X-Trace-Id`，自动解包信封，401 跳登录。
 
+### 6.1 可视化配置（不使用 JSON 文本编辑）
+
+所有原先需要手写 JSON 的配置项已改为结构化可视化编辑，界面不再暴露 JSON 输入框：
+
+| 配置界面 | 交互方式 | 落库格式 |
+| --- | --- | --- |
+| 自定义看板 `DashboardView` | 拖拽排序（`draggable` + 拖拽手柄 `bi-grip-vertical`）、面板宽度下拉（1/4、1/3、半宽、2/3、整行）、面板弹窗选择展示类型与数据来源 | `dashboard.panels` / `dashboard.layout` 仍为 JSON 字符串，由 `saveLayout()` 生成，`render` 接口行为不变 |
+| 采集任务 `CollectTaskView` | `KeyValueEditor` 键值对编辑器 + 按插件预置常用键（端口、用户名、密码等） | `collect_task.params` JSON 字符串，敏感值后端 AES 加密为 `ENC(...)` |
+| 通知通道 `NotifyView` | `KeyValueEditor` + 按通道类型预置键（Webhook：url/secret/method；Email：host/port/username/password/from/to；Log：path） | `notify_channel.config` JSON 字符串 |
+| 报表任务 `ReportView` | `KeyValueEditor` + 按模板预置筛选键（主机：bizSystem/osType/status；中间件：type/status；告警：level/from/to；版本：product/eolBucket） | `report_task.params` JSON 字符串 |
+
+`KeyValueEditor`（`src/components/KeyValueEditor.vue`）对外只暴露 `v-model` 字符串，内部维护键值行数组；
+`secretKeys`（默认 `password/secret/token/apiKey`）对应的值以密码框呈现，空键行在序列化时自动丢弃。
+
 ---
 
 ## 7. 已验证项

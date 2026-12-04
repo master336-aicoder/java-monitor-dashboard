@@ -61,8 +61,12 @@
           <select v-model.number="form.enabled" class="form-select"><option :value="1">启用</option><option :value="0">停用</option></select>
         </div>
         <div class="col-12">
-          <label class="form-label">参数 (JSON)</label>
-          <textarea v-model="form.params" class="form-control mono" rows="4" placeholder='{"username":"root","password":"***"}'></textarea>
+          <label class="form-label">采集参数</label>
+          <KeyValueEditor
+            v-model="form.params"
+            :presets="paramPresets"
+            hint="参数以键值对配置，密码等敏感值保存后加密存储。"
+          />
         </div>
       </div>
     </ModalDialog>
@@ -91,9 +95,10 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { collectApi } from '../api'
 import AppPagination from '../components/AppPagination.vue'
+import KeyValueEditor from '../components/KeyValueEditor.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
@@ -110,6 +115,45 @@ const runs = ref([])
 const logs = ref([])
 const currentTask = ref(null)
 const form = reactive({})
+
+const PARAM_PRESETS = {
+  'linux-ssh': [
+    { key: 'port', label: '端口', value: '22' },
+    { key: 'username', label: '用户名', value: 'root' },
+    { key: 'password', label: '密码' }
+  ],
+  'jdbc-mysql': [
+    { key: 'url', label: 'JDBC URL' },
+    { key: 'username', label: '用户名' },
+    { key: 'password', label: '密码' }
+  ],
+  redis: [
+    { key: 'host', label: '主机' },
+    { key: 'port', label: '端口', value: '6379' },
+    { key: 'password', label: '密码' }
+  ],
+  'http-status': [
+    { key: 'url', label: 'URL' },
+    { key: 'expectStatus', label: '期望状态码', value: '200' }
+  ],
+  jmx: [
+    { key: 'port', label: 'JMX 端口' },
+    { key: 'username', label: '用户名' },
+    { key: 'password', label: '密码' }
+  ],
+  snmp: [
+    { key: 'community', label: '团体名', value: 'public' },
+    { key: 'version', label: '版本', value: '2c' },
+    { key: 'port', label: '端口', value: '161' }
+  ],
+  winrm: [
+    { key: 'port', label: '端口', value: '5985' },
+    { key: 'username', label: '用户名' },
+    { key: 'password', label: '密码' }
+  ]
+}
+
+const paramPresets = computed(() => PARAM_PRESETS[form.pluginCode] || [])
 
 function resetForm (source) {
   Object.assign(form, {

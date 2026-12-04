@@ -69,8 +69,12 @@
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label">配置 (JSON)</label>
-          <textarea v-model="channelForm.config" class="form-control mono" rows="4" placeholder='{"url":"https://..."}'></textarea>
+          <label class="form-label">通道配置</label>
+          <KeyValueEditor
+            v-model="channelForm.config"
+            :presets="channelPresets"
+            hint="按通道类型填写键值对，例如 Webhook 的 url、邮件的 host/port/username。"
+          />
         </div>
         <div class="col-6">
           <label class="form-label">启用</label>
@@ -110,8 +114,9 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { notifyApi } from '../api'
+import KeyValueEditor from '../components/KeyValueEditor.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
@@ -123,6 +128,27 @@ const showPolicy = ref(false)
 const policyChannelIds = ref([])
 const channelForm = reactive({})
 const policyForm = reactive({})
+
+const CHANNEL_PRESETS = {
+  WEBHOOK: [
+    { key: 'url', label: 'URL' },
+    { key: 'secret', label: '签名密钥' },
+    { key: 'method', label: '方法', value: 'POST' }
+  ],
+  EMAIL: [
+    { key: 'host', label: 'SMTP 主机' },
+    { key: 'port', label: '端口', value: '465' },
+    { key: 'username', label: '账号' },
+    { key: 'password', label: '密码' },
+    { key: 'from', label: '发件人' },
+    { key: 'to', label: '收件人' }
+  ],
+  LOG: [
+    { key: 'path', label: '日志路径' }
+  ]
+}
+
+const channelPresets = computed(() => CHANNEL_PRESETS[channelForm.type] || [])
 
 function channelNames (ids) {
   if (!ids) return '—'

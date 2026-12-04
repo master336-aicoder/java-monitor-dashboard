@@ -71,8 +71,8 @@
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label">参数 (JSON)</label>
-          <textarea v-model="form.params" class="form-control mono" rows="4" placeholder='{"bizSystem":"ALL"}'></textarea>
+          <label class="form-label">报表参数</label>
+          <KeyValueEditor v-model="form.params" :presets="reportPresets" hint="按模板需要填写筛选条件，留空表示全部。" />
         </div>
       </div>
     </ModalDialog>
@@ -80,10 +80,11 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { reportApi } from '../api'
 import http from '../api/http'
 import AppPagination from '../components/AppPagination.vue'
+import KeyValueEditor from '../components/KeyValueEditor.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { toast } from '../components/toast'
@@ -101,6 +102,32 @@ const form = reactive({ name: '', templateId: null, params: '{}' })
 function templateName (id) {
   return templates.value.find((t) => t.id === id)?.name || '—'
 }
+
+const REPORT_PRESETS = {
+  HOST: [
+    { key: 'bizSystem', label: '业务系统' },
+    { key: 'osType', label: '操作系统类型' },
+    { key: 'status', label: '状态' }
+  ],
+  COMPONENT: [
+    { key: 'type', label: '中间件类型' },
+    { key: 'status', label: '状态' }
+  ],
+  ALERT: [
+    { key: 'level', label: '告警级别' },
+    { key: 'from', label: '开始时间' },
+    { key: 'to', label: '结束时间' }
+  ],
+  OS_VERSION: [
+    { key: 'product', label: '产品' },
+    { key: 'eolBucket', label: '生命周期区间' }
+  ]
+}
+
+const reportPresets = computed(() => {
+  const template = templates.value.find((t) => t.id === form.templateId)
+  return REPORT_PRESETS[template?.type] || []
+})
 
 const TYPE_LABELS = {
   HOST: '主机清单',
