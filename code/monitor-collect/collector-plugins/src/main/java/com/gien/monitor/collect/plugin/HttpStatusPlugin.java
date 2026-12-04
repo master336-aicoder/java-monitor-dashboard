@@ -58,16 +58,22 @@ public class HttpStatusPlugin implements CollectorPlugin {
         try {
             HttpResponse<String> response = fetch(context);
             long cost = System.currentTimeMillis() - started;
-            List<MetricPoint> points = parse(context.getTarget(), response.body());
-            PluginSupport.builder("COMPONENT", context.getTarget())
+            List<MetricPoint> points = parse(PluginSupport.objectId(context), response.body());
+            PluginSupport.builder("COMPONENT", PluginSupport.objectId(context))
                     .add("http.status_code", response.statusCode())
                     .add("http.response_ms", cost)
                     .add("http.available", response.statusCode() < 500 ? 1 : 0)
                     .build().forEach(points::add);
             return CollectResult.ok(points, cost);
         } catch (Exception ex) {
-            return CollectResult.fail("E4101", "http collection failed: " + ex.getMessage(),
-                    System.currentTimeMillis() - started);
+            long cost = System.currentTimeMillis() - started;
+            List<MetricPoint> points = new ArrayList<>();
+            PluginSupport.builder("COMPONENT", PluginSupport.objectId(context))
+                    .add("http.status_code", 0)
+                    .add("http.response_ms", cost)
+                    .add("http.available", 0)
+                    .build().forEach(points::add);
+            return CollectResult.fail("E4101", "http collection failed: " + ex.getMessage(), cost, points);
         }
     }
 

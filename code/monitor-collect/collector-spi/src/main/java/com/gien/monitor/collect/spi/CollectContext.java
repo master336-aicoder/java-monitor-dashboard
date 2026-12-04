@@ -18,6 +18,8 @@ public class CollectContext {
     private String runId;
     private String targetType;
     private String target;
+    /** Platform entity id (host id or component id) that the collected metrics belong to. */
+    private String objectId;
     private Integer port;
     private Integer timeoutMs;
     @Builder.Default

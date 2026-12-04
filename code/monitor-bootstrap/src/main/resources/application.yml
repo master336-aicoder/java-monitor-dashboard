@@ -17,7 +17,7 @@ spring:
   application:
     name: monitor-platform
   profiles:
-    active: dev
+    active: ${MONITOR_PROFILE:default}
   mvc:
     throw-exception-if-no-handler-found: true
   web:
@@ -29,6 +29,9 @@ spring:
     time-zone: Asia/Shanghai
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MONITOR_DB_HOST:127.0.0.1}:${MONITOR_DB_PORT:3306}/${MONITOR_DB_NAME:monitor}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${MONITOR_DB_USER:root}
+    password: ${MONITOR_DB_PASSWORD:root}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -108,6 +111,8 @@ monitor:
   collect:
     enabled: true
     pool-size: 6
+  crypto:
+    aes-key: ${MONITOR_AES_KEY:B/l5y0crNyaUR+UAnvAlVXLGbqSDqxIe9V0bXHb56OQ=}
   nacos:
     enabled: false
     server-addr: 127.0.0.1:8848

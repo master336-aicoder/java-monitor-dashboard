@@ -21,8 +21,8 @@
             <td>{{ t.name }}</td>
             <td class="mono">{{ t.pluginCode }}</td>
             <td class="text-truncate" style="max-width: 220px">{{ t.targetExpr || t.targetType }}</td>
-            <td class="mono">{{ t.cron || '—' }}</td>
-            <td>{{ t.timeoutMs || 5000 }} ms</td>
+            <td class="mono text-nowrap">{{ t.cron || '—' }}</td>
+            <td class="text-nowrap">{{ t.timeoutMs || 5000 }} ms</td>
             <td><StatusBadge :value="t.enabled === 1" kind="enabled" /></td>
             <td class="text-muted-3">{{ formatDateTime(t.lastRunAt) }}</td>
             <td class="text-end">

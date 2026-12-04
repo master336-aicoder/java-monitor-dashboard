@@ -21,6 +21,7 @@ public class MetricIngestService implements com.gien.monitor.common.metric.Metri
 
     private final MetricStore metricStore;
     private final LatestValueService latestValueService;
+    private final ObjectIdNormalizer objectIdNormalizer;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -33,7 +34,7 @@ public class MetricIngestService implements com.gien.monitor.common.metric.Metri
             return 0;
         }
         List<MetricPoint> accepted = new ArrayList<>(points.size());
-        for (MetricPoint point : points) {
+        for (MetricPoint point : objectIdNormalizer.normalize(points)) {
             if (point == null || point.metricKey() == null || point.objectId() == null) {
                 continue;
             }

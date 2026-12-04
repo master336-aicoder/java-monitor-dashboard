@@ -56,7 +56,7 @@ public class MysqlJdbcPlugin implements CollectorPlugin {
             }
             Map<String, String> status = query(connection, "SHOW GLOBAL STATUS");
             Map<String, String> variables = query(connection, "SHOW GLOBAL VARIABLES");
-            List<MetricPoint> points = toPoints(context.getTarget(), status, variables);
+            List<MetricPoint> points = toPoints(PluginSupport.objectId(context), status, variables);
             return CollectResult.ok(points, System.currentTimeMillis() - started);
         } catch (Exception ex) {
             return CollectResult.fail("E4202", "mysql collection failed: " + ex.getMessage(),

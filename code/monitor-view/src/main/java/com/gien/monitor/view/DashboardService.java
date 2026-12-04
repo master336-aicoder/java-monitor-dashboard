@@ -24,6 +24,7 @@ public class DashboardService {
 
     private final DashboardMapper dashboardMapper;
     private final MetricQueryService metricQueryService;
+    private final OverviewService overviewService;
 
     public List<Dashboard> list() {
         return dashboardMapper.selectList(new LambdaQueryWrapper<Dashboard>().orderByAsc(Dashboard::getId));
@@ -64,14 +65,32 @@ public class DashboardService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("dashboard", dashboard);
         List<Map<String, Object>> panels = new ArrayList<>();
-        List<Map<String, Object>> definitions = parsePanels(dashboard.getLayout());
+        List<Map<String, Object>> definitions = parsePanels(dashboard.getPanels());
+        if (definitions.isEmpty()) {
+            definitions = parsePanels(dashboard.getLayout());
+        }
         long to = toMs == null ? System.currentTimeMillis() : toMs;
         long from = fromMs == null ? to - 3_600_000L : fromMs;
+        Map<String, Object> overview = null;
         for (Map<String, Object> definition : definitions) {
             Map<String, Object> panel = new LinkedHashMap<>(definition);
-            String metricKey = str(definition.get("metricKey"));
-            String objectType = str(definition.getOrDefault("objectType", "HOST"));
-            String objectId = str(definition.get("objectId"));
+            Map<String, Object> query = asMap(definition.get("query"));
+            String kind = str(query.get("kind"));
+            String field = str(query.get("field"));
+            if ("overview".equals(kind) && field != null) {
+                if (overview == null) {
+                    overview = overviewService.overview();
+                }
+                Object value = lookup(overview, field);
+                panel.put("value", value);
+                panel.put("latest", value instanceof Number number ? number : null);
+                if (value instanceof List<?> rows) {
+                    panel.put("rows", rows);
+                }
+            }
+            String metricKey = str(firstNonNull(definition.get("metricKey"), query.get("metricKey")));
+            String objectType = str(firstNonNull(definition.get("objectType"), query.get("objectType"), "HOST"));
+            String objectId = str(firstNonNull(definition.get("objectId"), query.get("objectId")));
             if (metricKey != null && objectId != null) {
                 try {
                     List<MetricPoint> series = metricQueryService.series(objectType, objectId, metricKey, from, to, 600);
@@ -118,5 +137,31 @@ public class DashboardService {
 
     private String str(Object value) {
         return value == null ? null : String.valueOf(value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> asMap(Object value) {
+        return value instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
+    }
+
+    private Object firstNonNull(Object... values) {
+        for (Object value : values) {
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    /** Resolves a dotted path such as {@code hosts.online} against the overview payload. */
+    private Object lookup(Map<String, Object> source, String path) {
+        Object current = source;
+        for (String segment : path.split("\\.")) {
+            if (!(current instanceof Map<?, ?> map)) {
+                return null;
+            }
+            current = map.get(segment);
+        }
+        return current;
     }
 }

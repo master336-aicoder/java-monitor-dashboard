@@ -1,5 +1,6 @@
 package com.gien.monitor.collect.plugin;
 
+import com.gien.monitor.collect.spi.CollectContext;
 import com.gien.monitor.common.metric.MetricPoint;
 
 import java.util.ArrayList;
@@ -11,6 +12,12 @@ import java.util.List;
 final class PluginSupport {
 
     private PluginSupport() {
+    }
+
+    /** Metric owner: the resolved entity id when known, otherwise the raw target address. */
+    static String objectId(CollectContext context) {
+        String objectId = context.getObjectId();
+        return objectId == null || objectId.isBlank() ? context.getTarget() : objectId;
     }
 
     static Builder builder(String objectType, String objectId) {

@@ -121,7 +121,11 @@ const chartOption = computed(() => {
     xAxis: {
       type: 'category',
       data: series.value.map((p) => p.timestamp),
-      axisLabel: { fontSize: 10, color: '#8a94a6' },
+      axisLabel: {
+        fontSize: 10,
+        color: '#8a94a6',
+        formatter: (v) => formatDateTime(Number(v)).slice(5, 16)
+      },
       axisLine: { lineStyle: { color: '#e4e8ee' } }
     },
     yAxis: {
@@ -161,7 +165,7 @@ async function loadLatest () {
     latestRows.value = keys.map((k) => {
       const def = definitions.value.find((d) => d.metricKey === k)
       const point = map[k]
-      return { key: k, name: def?.name || k, value: point?.value, ts: point?.timestamp }
+      return { key: k, name: def?.name || k, value: point?.value, ts: point?.ts }
     })
   } catch {
     latestRows.value = []

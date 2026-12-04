@@ -29,11 +29,13 @@
         <div class="card h-100">
           <div class="card-header d-flex justify-content-between align-items-center">
             <span>{{ p.title || p.metricKey }}</span>
-            <span class="mono text-muted-3">{{ p.latest ?? '—' }}</span>
+            <span class="mono text-muted-3">{{ p.type === 'stat' ? '' : (p.latest ?? '—') }}</span>
           </div>
           <div class="p-2">
             <div v-if="p.error" class="empty-state"><i class="bi bi-exclamation-triangle"></i>{{ p.error }}</div>
             <ChartBox v-else-if="(p.series || []).length" :option="panelOption(p)" height="220px" />
+            <ChartBox v-else-if="(p.rows || []).length" :option="barOption(p)" height="220px" />
+            <div v-else-if="typeof p.value === 'number'" class="stat-value px-2 py-3">{{ p.value }}</div>
             <div v-else class="empty-state"><i class="bi bi-graph-up"></i>暂无数据</div>
           </div>
         </div>
@@ -62,6 +64,7 @@ import { dashboardApi } from '../api'
 import ChartBox from '../components/ChartBox.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 import { toast } from '../components/toast'
+import { formatDateTime } from '../utils/format'
 
 const dashboards = ref([])
 const currentId = ref(null)
@@ -82,7 +85,11 @@ function panelOption (p) {
     xAxis: {
       type: 'category',
       data: (p.series || []).map((s) => s.timestamp),
-      axisLabel: { fontSize: 9, color: '#8a94a6' },
+      axisLabel: {
+        fontSize: 9,
+        color: '#8a94a6',
+        formatter: (v) => formatDateTime(Number(v)).slice(5, 16)
+      },
       axisLine: { lineStyle: { color: '#e4e8ee' } }
     },
     yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#8a94a6' }, splitLine: { lineStyle: { color: '#f0f3f7' } } },
@@ -91,6 +98,27 @@ function panelOption (p) {
       lineStyle: { color: '#2e6ba8', width: 1.6 },
       areaStyle: { color: 'rgba(46,107,168,0.08)' },
       data: (p.series || []).map((s) => s.value)
+    }]
+  }
+}
+
+function barOption (p) {
+  const rows = p.rows || []
+  return {
+    grid: { left: 44, right: 16, top: 16, bottom: 48, containLabel: true },
+    tooltip: { trigger: 'axis' },
+    xAxis: {
+      type: 'category',
+      data: rows.map((r) => r.hostname || r.hostId),
+      axisLabel: { fontSize: 9, color: '#8a94a6', rotate: 20, interval: 0 },
+      axisLine: { lineStyle: { color: '#e4e8ee' } }
+    },
+    yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#8a94a6' }, splitLine: { lineStyle: { color: '#f0f3f7' } } },
+    series: [{
+      type: 'bar',
+      barMaxWidth: 28,
+      itemStyle: { color: '#2e6ba8', borderRadius: [2, 2, 0, 0] },
+      data: rows.map((r) => r.value)
     }]
   }
 }

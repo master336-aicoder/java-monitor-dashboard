@@ -65,7 +65,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
                 return CollectResult.fail("E4001", "ssh session could not be established", 0);
             }
             String output = connection.exec(SCRIPT, context.getTimeoutMs());
-            List<MetricPoint> points = parse(context.getTarget(), output);
+            List<MetricPoint> points = parse(PluginSupport.objectId(context), output);
             return CollectResult.ok(points, System.currentTimeMillis() - started);
         } catch (Exception ex) {
             return CollectResult.fail("E4002", "ssh collection failed: " + ex.getMessage(),
@@ -75,6 +75,8 @@ public class LinuxSshPlugin implements CollectorPlugin {
 
     List<MetricPoint> parse(String target, String output) {
         PluginSupport.Builder builder = PluginSupport.builder("HOST", target);
+        Double load1 = null;
+        Double cores = null;
         String section = "";
         for (String rawLine : output.split("\\R")) {
             String line = rawLine.trim();
@@ -89,12 +91,16 @@ public class LinuxSshPlugin implements CollectorPlugin {
                 case "load" -> {
                     String[] parts = line.split("\\s+");
                     if (parts.length >= 3) {
-                        builder.add("cpu.load1", PluginSupport.parseDouble(parts[0]));
+                        load1 = PluginSupport.parseDouble(parts[0]);
+                        builder.add("cpu.load1", load1);
                         builder.add("cpu.load5", PluginSupport.parseDouble(parts[1]));
                         builder.add("cpu.load15", PluginSupport.parseDouble(parts[2]));
                     }
                 }
-                case "cores" -> builder.add("cpu.cores", PluginSupport.parseDouble(line));
+                case "cores" -> {
+                    cores = PluginSupport.parseDouble(line);
+                    builder.add("cpu.cores", cores);
+                }
                 case "mem" -> {
                     String[] parts = line.split("\\s+");
                     if (parts.length >= 3) {
@@ -103,7 +109,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
                         builder.add("mem.total_mb", total);
                         builder.add("mem.used_mb", used);
                         if (total != null && used != null && total > 0) {
-                            builder.add("mem.used_pct", used / total * 100.0);
+                            builder.add("mem.usage_pct", used / total * 100.0);
                         }
                     }
                 }
@@ -115,7 +121,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
                         builder.add("disk.total_gb", totalKb == null ? null : totalKb / 1024 / 1024);
                         builder.add("disk.used_gb", usedKb == null ? null : usedKb / 1024 / 1024);
                         if (totalKb != null && usedKb != null && totalKb > 0) {
-                            builder.add("disk.used_pct", usedKb / totalKb * 100.0);
+                            builder.add("disk.usage_pct", usedKb / totalKb * 100.0);
                         }
                     }
                 }
@@ -133,6 +139,10 @@ public class LinuxSshPlugin implements CollectorPlugin {
                 default -> {
                 }
             }
+        }
+        // Load average normalised by core count is the closest agentless equivalent of cpu.usage.
+        if (load1 != null && cores != null && cores > 0) {
+            builder.add("cpu.usage", Math.min(100.0, load1 / cores * 100.0));
         }
         List<MetricPoint> points = new ArrayList<>(builder.build());
         return points;

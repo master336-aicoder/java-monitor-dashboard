@@ -71,15 +71,16 @@ public class WindowsWinrmPlugin implements CollectorPlugin {
             if (os.isEmpty()) {
                 return CollectResult.fail("E4601", "empty winrm response", 0);
             }
-            PluginSupport.Builder builder = PluginSupport.builder("HOST", context.getTarget());
+            PluginSupport.Builder builder = PluginSupport.builder("HOST", PluginSupport.objectId(context));
             double totalKb = num(os.get("TotalVisibleMemorySize"));
             double freeKb = num(os.get("FreePhysicalMemory"));
             builder.add("mem.total_mb", totalKb / 1024.0);
             builder.add("mem.used_mb", (totalKb - freeKb) / 1024.0);
             if (totalKb > 0) {
-                builder.add("mem.used_pct", (totalKb - freeKb) / totalKb * 100.0);
+                builder.add("mem.usage_pct", (totalKb - freeKb) / totalKb * 100.0);
             }
             builder.add("cpu.load1", num(cpu.get("LoadPercentage")));
+            builder.add("cpu.usage", num(cpu.get("LoadPercentage")));
             builder.add("cpu.cores", num(cpu.get("NumberOfLogicalProcessors")));
             builder.add("os.uptime_sec", num(os.get("SystemUpTime")));
             List<MetricPoint> points = new ArrayList<>(builder.build());

@@ -59,7 +59,7 @@ public class RedisPlugin implements CollectorPlugin {
             if (info.isEmpty()) {
                 return CollectResult.fail("E4301", "empty redis info response", 0);
             }
-            List<MetricPoint> points = toPoints(context.getTarget(), info);
+            List<MetricPoint> points = toPoints(PluginSupport.objectId(context), info);
             return CollectResult.ok(points, System.currentTimeMillis() - started);
         } catch (Exception ex) {
             return CollectResult.fail("E4302", "redis collection failed: " + ex.getMessage(),
@@ -69,8 +69,8 @@ public class RedisPlugin implements CollectorPlugin {
 
     private List<MetricPoint> toPoints(String target, Map<String, String> info) {
         PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", target);
-        builder.add("redis.used_memory_mb", kb(info.get("used_memory")) / 1024.0);
-        builder.add("redis.used_memory_rss_mb", kb(info.get("used_memory_rss")) / 1024.0);
+        builder.add("redis.used_memory_mb", mb(info.get("used_memory")));
+        builder.add("redis.used_memory_rss_mb", mb(info.get("used_memory_rss")));
         builder.add("redis.connected_clients", PluginSupport.parseDouble(info.get("connected_clients")));
         builder.add("redis.blocked_clients", PluginSupport.parseDouble(info.get("blocked_clients")));
         builder.add("redis.rejected_connections", PluginSupport.parseDouble(info.get("rejected_connections")));
@@ -102,7 +102,8 @@ public class RedisPlugin implements CollectorPlugin {
         return parsed == null ? 0 : parsed;
     }
 
-    private double kb(String value) {
+    /** Converts a byte counter reported by Redis INFO into megabytes. */
+    private double mb(String value) {
         return num(value) / 1024.0 / 1024.0;
     }
 

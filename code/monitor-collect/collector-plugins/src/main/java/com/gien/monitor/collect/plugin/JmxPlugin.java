@@ -58,7 +58,7 @@ public class JmxPlugin implements CollectorPlugin {
                 return CollectResult.fail("E4501", "jmx connection could not be established", 0);
             }
             MBeanServerConnection server = connection.connection.getMBeanServerConnection();
-            PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", context.getTarget());
+            PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", PluginSupport.objectId(context));
             CompositeData heap = (CompositeData) server.getAttribute(new ObjectName("java.lang:type=Memory"), "HeapMemoryUsage");
             CompositeData nonHeap = (CompositeData) server.getAttribute(new ObjectName("java.lang:type=Memory"), "NonHeapMemoryUsage");
             if (heap != null) {

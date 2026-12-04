@@ -72,7 +72,7 @@ public class SnmpPlugin implements CollectorPlugin {
             List<String> oids = new ArrayList<>(mapping.keySet());
             Map<String, String> values = get(context, oids);
             List<MetricPoint> points = new ArrayList<>();
-            PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", context.getTarget());
+            PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", PluginSupport.objectId(context));
             for (Map.Entry<String, String> entry : mapping.entrySet()) {
                 String raw = values.get(entry.getKey());
                 if (raw == null) {

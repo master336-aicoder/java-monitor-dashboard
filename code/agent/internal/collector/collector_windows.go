@@ -14,15 +14,15 @@ const psScript = `
 $ErrorActionPreference = 'SilentlyContinue'
 $cpu = Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average
 $os  = Get-CimInstance Win32_OperatingSystem
-$disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'"
+$disks = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3"
 $net = Get-NetAdapterStatistics | Measure-Object -Property ReceivedBytes,SentBytes -Sum
 $result = [ordered]@{
   cpuPct      = [double]$cpu.Average
-  cores       = (Get-CimInstance Win32_Processor | Measure-Object).Count
+  cores       = [double](($cpuCores = Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum)
   memTotalKb  = [double]$os.TotalVisibleMemorySize
   memFreeKb   = [double]$os.FreePhysicalMemory
-  diskTotalB  = [double]$disk.Size
-  diskFreeB   = [double]$disk.FreeSpace
+  diskTotalB  = [double](($disks | Measure-Object -Property Size -Sum).Sum)
+  diskFreeB   = [double](($disks | Measure-Object -Property FreeSpace -Sum).Sum)
   rxBytes     = [double]$net.Sum[0]
   txBytes     = [double]$net.Sum[1]
   uptimeSec   = [double]((Get-Date) - $os.LastBootUpTime).TotalSeconds

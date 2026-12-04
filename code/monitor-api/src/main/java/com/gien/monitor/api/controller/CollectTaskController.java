@@ -1,6 +1,7 @@
 package com.gien.monitor.api.controller;
 
 import com.gien.monitor.collect.spi.CollectContext;
+import com.gien.monitor.collect.spi.CollectParamResolver;
 import com.gien.monitor.collect.spi.CollectScheduler;
 import com.gien.monitor.collect.spi.CollectorPlugin;
 import com.gien.monitor.collect.spi.PluginRegistry;
@@ -33,6 +34,7 @@ public class CollectTaskController {
     private final CollectTaskService taskService;
     private final CollectScheduler collectScheduler;
     private final PluginRegistry pluginRegistry;
+    private final CollectParamResolver paramResolver;
 
     @GetMapping
     public ApiResponse<PageResult<CollectTask>> page(PageQuery query,
@@ -91,10 +93,13 @@ public class CollectTaskController {
     public ApiResponse<Map<String, Object>> testConnection(@RequestBody CollectTask task) {
         CollectorPlugin plugin = pluginRegistry.require(task.getPluginCode());
         String target = task.getTargetExpr() == null ? "" : task.getTargetExpr().split("[,;\\s]+")[0];
+        Map<String, String> params = paramResolver.resolve(task.getParams());
         CollectContext context = CollectContext.builder()
                 .targetType(task.getTargetType())
                 .target(target)
+                .port(paramResolver.port(params))
                 .timeoutMs(task.getTimeoutMs() == null ? 5000 : task.getTimeoutMs())
+                .params(params)
                 .build();
         boolean ok = plugin.testConnection(context);
         return ApiResponse.ok(Map.of("plugin", plugin.code(), "target", target, "success", ok));
