@@ -84,8 +84,13 @@ public class ReportTaskService {
 
     public ReportTask generate(Long taskId) {
         ReportTask task = get(taskId);
-        ReportTemplate template = templateService.get(task.getTemplateId());
-        String dataset = template.getType() == null ? "HOST" : template.getType();
+        String dataset = "HOST";
+        if (task.getTemplateId() != null) {
+            ReportTemplate template = templateService.get(task.getTemplateId());
+            if (template != null && template.getType() != null) {
+                dataset = template.getType();
+            }
+        }
         ReportDataProvider.ReportTable table = dataProvider.build(dataset);
         String format = datasetFormat(task.getParams());
         Path dir = Paths.get(outputDir);

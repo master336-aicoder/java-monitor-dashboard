@@ -54,7 +54,7 @@
         <input v-model="keyword" class="form-control form-control-sm" style="width: 200px" placeholder="搜索指标" @keyup.enter="reload" />
       </div>
       <table class="table table-hover">
-        <thead><tr><th>指标键</th><th>名称</th><th>分类</th><th>对象类型</th><th>单位</th><th>采集周期</th><th class="text-end">操作</th></tr></thead>
+        <thead><tr><th>指标键</th><th>名称</th><th>分类</th><th>对象类型</th><th>单位</th><th>描述</th><th class="text-end">操作</th></tr></thead>
         <tbody>
           <tr v-for="d in defRows" :key="d.id">
             <td class="mono">{{ d.metricKey }}</td>
@@ -62,7 +62,7 @@
             <td>{{ d.category || '—' }}</td>
             <td>{{ d.objectType }}</td>
             <td>{{ d.unit || '—' }}</td>
-            <td>{{ d.collectInterval || '—' }}</td>
+            <td class="text-truncate" style="max-width: 260px">{{ d.description || '—' }}</td>
             <td class="text-end"><button class="btn btn-outline-danger btn-sm" @click="removeDef(d)">删除</button></td>
           </tr>
           <tr v-if="!defRows.length"><td colspan="7"><div class="empty-state"><i class="bi bi-list-ul"></i>暂无指标定义</div></td></tr>
@@ -81,7 +81,7 @@
           <select v-model="defForm.objectType" class="form-select"><option value="HOST">主机</option><option value="COMPONENT">中间件</option></select>
         </div>
         <div class="col-6"><label class="form-label">单位</label><input v-model="defForm.unit" class="form-control" /></div>
-        <div class="col-6"><label class="form-label">采集周期(秒)</label><input v-model.number="defForm.collectInterval" type="number" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">描述</label><input v-model="defForm.description" class="form-control" placeholder="指标含义说明" /></div>
       </div>
     </ModalDialog>
   </div>
@@ -107,7 +107,7 @@ const components = ref([])
 const series = ref([])
 const showForm = ref(false)
 const query = reactive({ objectType: 'HOST', objectId: '', metricKey: 'cpu.usage', hours: 24 })
-const defForm = reactive({ metricKey: '', name: '', category: '', objectType: 'HOST', unit: '', collectInterval: 60 })
+const defForm = reactive({ metricKey: '', name: '', category: '', objectType: 'HOST', unit: '', description: '' })
 
 const objectOptions = computed(() =>
   query.objectType === 'HOST'

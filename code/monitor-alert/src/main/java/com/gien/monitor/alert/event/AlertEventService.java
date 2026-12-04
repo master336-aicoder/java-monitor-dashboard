@@ -71,6 +71,29 @@ public class AlertEventService {
         return event;
     }
 
+    /**
+     * Most recent RESOLVED event for the same rule and object, used for flap
+     * suppression: a new breach inside the window re-opens the same incident.
+     */
+    public AlertEvent findRecentResolved(Long ruleId, String objectId, LocalDateTime since) {
+        return alertEventMapper.selectOne(new LambdaQueryWrapper<AlertEvent>()
+                .eq(AlertEvent::getRuleId, ruleId)
+                .eq(AlertEvent::getObjectId, objectId)
+                .eq(AlertEvent::getStatus, "RESOLVED")
+                .ge(AlertEvent::getCloseAt, since)
+                .orderByDesc(AlertEvent::getId)
+                .last("limit 1"));
+    }
+
+    /**
+     * Removes an event that never reached FIRING: a PENDING breach that cleared
+     * inside the rule duration is noise, not an alarm.
+     */
+    @Transactional
+    public void discard(Long id) {
+        alertEventMapper.deleteById(id);
+    }
+
     @Transactional
     public AlertEvent ack(Long id, String operator) {
         AlertEvent event = get(id);

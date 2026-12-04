@@ -19,7 +19,10 @@
               :class="{ active: currentCode === g.dictCode }"
               @click="selectGroup(g.dictCode)"
             >
-              <span class="mono">{{ g.dictCode }}</span>
+              <span>
+                <span class="d-block">{{ dictText(g.dictCode) }}</span>
+                <span class="mono text-muted-3" style="font-size: 11px">{{ g.dictCode }}</span>
+              </span>
               <span class="badge badge-soft-muted">{{ (g.items || []).length }}</span>
             </button>
             <div v-if="!groups.length" class="empty-state"><i class="bi bi-journal-text"></i>暂无字典</div>
@@ -28,7 +31,7 @@
       </div>
       <div class="col-lg-9">
         <div class="card">
-          <div class="card-header">{{ currentCode || '请选择分组' }}</div>
+          <div class="card-header">{{ currentCode ? dictText(currentCode) + ' (' + currentCode + ')' : '请选择分组' }}</div>
           <table class="table table-hover">
             <thead><tr><th>值</th><th>标签</th><th>排序</th><th class="text-end">操作</th></tr></thead>
             <tbody>
@@ -65,6 +68,21 @@ import { dictApi } from '../api'
 import ModalDialog from '../components/ModalDialog.vue'
 import { toast } from '../components/toast'
 
+const DICT_TEXT = {
+  alert_level: '告警级别',
+  alert_status: '告警状态',
+  comp_type: '中间件类型',
+  comp_status: '中间件状态',
+  collect_mode: '采集方式',
+  env: '环境',
+  host_status: '主机状态',
+  importance: '重要级别',
+  os_type: '操作系统类型',
+  rule_type: '规则类型'
+}
+
+function dictText (code) { return DICT_TEXT[code] || code }
+
 const groups = ref([])
 const currentCode = ref('')
 const showForm = ref(false)
@@ -74,7 +92,11 @@ const items = computed(() => groups.value.find((g) => g.dictCode === currentCode
 
 async function load () {
   try {
-    groups.value = await dictApi.grouped()
+    const data = await dictApi.grouped()
+    const list = Array.isArray(data)
+      ? data
+      : Object.keys(data || {}).map((code) => ({ dictCode: code, items: data[code] || [] }))
+    groups.value = list
     if (!currentCode.value && groups.value.length) currentCode.value = groups.value[0].dictCode
   } catch (e) { toast(e.message, 'danger') }
 }

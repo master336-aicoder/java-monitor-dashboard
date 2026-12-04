@@ -69,7 +69,9 @@ public class ReportController {
 
     @PostMapping("/tasks")
     public ApiResponse<ReportTask> createTask(@RequestBody ReportTask task) {
-        return ApiResponse.ok(taskService.create(task));
+        ReportTask created = taskService.create(task);
+        taskService.generateAsync(created.getId());
+        return ApiResponse.ok(created);
     }
 
     @PostMapping("/tasks/{id}/generate")

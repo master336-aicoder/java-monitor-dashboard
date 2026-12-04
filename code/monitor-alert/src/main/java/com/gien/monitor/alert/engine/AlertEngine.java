@@ -30,6 +30,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class AlertEngine {
 
+    /** A breach recurring inside this window re-opens the previous incident instead of creating a new one. */
+    private static final long FLAP_WINDOW_MINUTES = 10L;
+
     private final AlertRuleService ruleService;
     private final AlertEventService eventService;
     private final ThresholdMatcher thresholdMatcher;
@@ -94,6 +97,10 @@ public class AlertEngine {
             pendingSince.remove(key);
             AlertEvent open = eventService.findOpen(rule.getId(), point.objectId());
             if (open != null && !"ACK".equals(open.getStatus())) {
+                if ("PENDING".equals(open.getStatus())) {
+                    eventService.discard(open.getId());
+                    return;
+                }
                 open.setStatus("RESOLVED");
                 open.setCloseAt(LocalDateTime.now());
                 open.setUpdatedAt(LocalDateTime.now());
@@ -112,6 +119,26 @@ public class AlertEngine {
         long firstBreach = since == null ? now : since;
         AlertEvent open = eventService.findOpen(rule.getId(), point.objectId());
         if (open == null) {
+            AlertEvent recent = eventService.findRecentResolved(rule.getId(), point.objectId(),
+                    LocalDateTime.now().minusMinutes(FLAP_WINDOW_MINUTES));
+            if (recent != null) {
+                recent.setStatus(duration > 0 ? "PENDING" : "FIRING");
+                recent.setValue(point.value());
+                recent.setThreshold(threshold);
+                recent.setLastAt(LocalDateTime.now());
+                recent.setUpdatedAt(LocalDateTime.now());
+                recent.setCloseAt(null);
+                recent.setNotifyCount((recent.getNotifyCount() == null ? 0 : recent.getNotifyCount()) + 1);
+                if ("FIRING".equals(recent.getStatus())) {
+                    recent.setFiredAt(LocalDateTime.now());
+                }
+                eventService.save(recent);
+                eventPublisher.publishEvent(new AlertChangedEvent(recent.getStatus(), recent));
+                if ("FIRING".equals(recent.getStatus())) {
+                    notifyDispatcher.dispatch(recent);
+                }
+                return;
+            }
             open = new AlertEvent();
             open.setRuleId(rule.getId());
             open.setRuleName(rule.getName());
