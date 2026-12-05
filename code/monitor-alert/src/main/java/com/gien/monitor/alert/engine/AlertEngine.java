@@ -1,15 +1,13 @@
 package com.gien.monitor.alert.engine;
 
 import com.gien.monitor.alert.event.AlertEventService;
+import com.gien.monitor.alert.event.AlertSilenceService;
 import com.gien.monitor.alert.notify.NotifyDispatcher;
 import com.gien.monitor.alert.rule.AlertRuleService;
 import com.gien.monitor.common.metric.MetricPoint;
 import com.gien.monitor.dao.entity.AlertEvent;
 import com.gien.monitor.dao.entity.AlertRule;
-import com.gien.monitor.dao.entity.AlertSilence;
-import com.gien.monitor.dao.mapper.AlertSilenceMapper;
 import com.gien.monitor.metric.event.MetricIngestedEvent;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,7 +37,7 @@ public class AlertEngine {
     private final ExpressionEvaluator expressionEvaluator;
     private final ObjectNameResolver nameResolver;
     private final NotifyDispatcher notifyDispatcher;
-    private final AlertSilenceMapper silenceMapper;
+    private final AlertSilenceService silenceService;
     private final ApplicationEventPublisher eventPublisher;
 
     private final Map<String, Long> pendingSince = new ConcurrentHashMap<>();
@@ -106,13 +104,14 @@ public class AlertEngine {
                 open.setUpdatedAt(LocalDateTime.now());
                 open.setLastAt(LocalDateTime.now());
                 eventService.save(open);
+                eventService.record(open.getId(), AlertEventService.ACTION_RESOLVE, "指标恢复正常，告警自动恢复", "SYSTEM");
                 eventPublisher.publishEvent(new AlertChangedEvent("RESOLVED", open));
             }
             return;
         }
-        if (isSilenced(rule.getId(), point.objectId())) {
-            return;
-        }
+        // A maintenance window records the breach but suppresses notification: the incident stays
+        // visible in the console and is flagged as silenced.
+        boolean silenced = isSilenced(rule.getId(), point.objectType(), point.objectId(), point.metricKey());
         long now = System.currentTimeMillis();
         long duration = (rule.getDurationSec() == null ? 0 : rule.getDurationSec()) * 1000L;
         Long since = pendingSince.putIfAbsent(key, now);
@@ -128,6 +127,7 @@ public class AlertEngine {
                 recent.setLastAt(LocalDateTime.now());
                 recent.setUpdatedAt(LocalDateTime.now());
                 recent.setCloseAt(null);
+                recent.setSilenced(silenced ? 1 : 0);
                 recent.setNotifyCount((recent.getNotifyCount() == null ? 0 : recent.getNotifyCount()) + 1);
                 if ("FIRING".equals(recent.getStatus())) {
                     recent.setFiredAt(LocalDateTime.now());
@@ -135,7 +135,10 @@ public class AlertEngine {
                 eventService.save(recent);
                 eventPublisher.publishEvent(new AlertChangedEvent(recent.getStatus(), recent));
                 if ("FIRING".equals(recent.getStatus())) {
-                    notifyDispatcher.dispatch(recent);
+                    eventService.record(recent.getId(), AlertEventService.ACTION_FIRE, "指标再次越界，告警重新打开", "SYSTEM");
+                    if (!silenced) {
+                        notifyDispatcher.dispatch(recent);
+                    }
                 }
                 return;
             }
@@ -153,6 +156,7 @@ public class AlertEngine {
             open.setFirstAt(LocalDateTime.now());
             open.setLastAt(LocalDateTime.now());
             open.setNotifyCount(0);
+            open.setSilenced(silenced ? 1 : 0);
             open.setCreatedAt(LocalDateTime.now());
             open.setUpdatedAt(LocalDateTime.now());
             if ("FIRING".equals(open.getStatus())) {
@@ -161,7 +165,10 @@ public class AlertEngine {
             eventService.save(open);
             eventPublisher.publishEvent(new AlertChangedEvent(open.getStatus(), open));
             if ("FIRING".equals(open.getStatus())) {
-                notifyDispatcher.dispatch(open);
+                eventService.record(open.getId(), AlertEventService.ACTION_FIRE, "指标越界触发告警", "SYSTEM");
+                if (!silenced) {
+                    notifyDispatcher.dispatch(open);
+                }
             }
             return;
         }
@@ -171,27 +178,25 @@ public class AlertEngine {
         if ("PENDING".equals(open.getStatus()) && now - firstBreach >= duration) {
             open.setStatus("FIRING");
             open.setFiredAt(LocalDateTime.now());
+            open.setSilenced(silenced ? 1 : 0);
             eventService.save(open);
+            eventService.record(open.getId(), AlertEventService.ACTION_FIRE, "持续越界超过持续时长，告警触发", "SYSTEM");
             eventPublisher.publishEvent(new AlertChangedEvent("FIRING", open));
-            notifyDispatcher.dispatch(open);
+            if (!silenced) {
+                notifyDispatcher.dispatch(open);
+            }
             return;
         }
         eventService.save(open);
     }
 
-    private boolean isSilenced(Long ruleId, String objectId) {
-        LocalDateTime now = LocalDateTime.now();
-        List<AlertSilence> silences = silenceMapper.selectList(new LambdaQueryWrapper<AlertSilence>()
-                .eq(AlertSilence::getRuleId, ruleId)
-                .le(AlertSilence::getStartAt, now)
-                .ge(AlertSilence::getEndAt, now));
-        for (AlertSilence silence : silences) {
-            String expr = silence.getObjectExpr();
-            if (expr == null || expr.isBlank() || "*".equals(expr) || expr.contains(objectId)) {
-                return true;
-            }
+    private boolean isSilenced(Long ruleId, String objectType, String objectId, String metricKey) {
+        try {
+            return silenceService.isSilenced(ruleId, objectType, objectId, metricKey);
+        } catch (Exception ex) {
+            log.warn("silence lookup for rule {} failed: {}", ruleId, ex.getMessage());
+            return false;
         }
-        return false;
     }
 
     private List<AlertRule> rules() {

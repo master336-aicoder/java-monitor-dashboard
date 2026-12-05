@@ -1,5 +1,6 @@
 package com.gien.monitor.alert.notify;
 
+import com.gien.monitor.alert.event.AlertEventService;
 import com.gien.monitor.dao.entity.AlertEvent;
 import com.gien.monitor.dao.entity.AlertNotifyLog;
 import com.gien.monitor.dao.entity.NotifyChannel;
@@ -22,23 +23,35 @@ public class NotifyDispatcher {
     private final NotifyChannelService channelService;
     private final AlertNotifyLogMapper notifyLogMapper;
     private final List<ChannelSender> senders;
+    private final InboxService inboxService;
+    private final AlertEventService eventService;
 
     public NotifyDispatcher(NotifyChannelService channelService, AlertNotifyLogMapper notifyLogMapper,
-                            List<ChannelSender> senders) {
+                            List<ChannelSender> senders, InboxService inboxService,
+                            AlertEventService eventService) {
         this.channelService = channelService;
         this.notifyLogMapper = notifyLogMapper;
         this.senders = senders;
+        this.inboxService = inboxService;
+        this.eventService = eventService;
     }
 
     @Async("alertNotifyExecutor")
     public void dispatch(AlertEvent event) {
+        String subject = buildSubject(event);
+        String content = buildContent(event);
+        // The in-app inbox is the guaranteed delivery path: it does not depend on any channel.
+        try {
+            inboxService.pushAlert(event, subject, content);
+            eventService.record(event.getId(), AlertEventService.ACTION_NOTIFY, "站内通知已投递", "SYSTEM");
+        } catch (Exception ex) {
+            log.warn("inbox push for event {} failed: {}", event.getId(), ex.getMessage());
+        }
         List<NotifyChannel> channels = resolveChannels(event);
         if (channels.isEmpty()) {
             log.debug("no notify channel matched for event {}", event.getId());
             return;
         }
-        String subject = buildSubject(event);
-        String content = buildContent(event);
         for (NotifyChannel channel : channels) {
             long start = System.currentTimeMillis();
             AlertNotifyLog notifyLog = new AlertNotifyLog();

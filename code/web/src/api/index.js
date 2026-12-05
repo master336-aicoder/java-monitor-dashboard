@@ -79,8 +79,24 @@ export const alertApi = {
   page: (params) => http.get('/alerts', { params }),
   active: () => http.get('/alerts/active'),
   stats: () => http.get('/alerts/stats'),
-  ack: (id) => http.post(`/alerts/${id}/ack`),
-  close: (id, note) => http.post(`/alerts/${id}/close`, { note })
+  detail: (id) => http.get(`/alerts/${id}/detail`),
+  timeline: (id) => http.get(`/alerts/${id}/timeline`),
+  assignees: () => http.get('/alerts/assignees'),
+  ack: (id, note) => http.post(`/alerts/${id}/ack`, { note }),
+  assign: (id, body) => http.post(`/alerts/${id}/assign`, body),
+  comment: (id, content) => http.post(`/alerts/${id}/comments`, { content }),
+  close: (id, note) => http.post(`/alerts/${id}/close`, { note }),
+  silences: () => http.get('/alerts/silences'),
+  saveSilence: (body) => http.post('/alerts/silences', body),
+  updateSilence: (id, body) => http.put(`/alerts/silences/${id}`, body),
+  removeSilence: (id) => http.delete(`/alerts/silences/${id}`)
+}
+
+export const inboxApi = {
+  page: (params) => http.get('/inbox', { params }),
+  unreadCount: () => http.get('/inbox/unread-count'),
+  read: (id) => http.post(`/inbox/${id}/read`),
+  readAll: () => http.post('/inbox/read-all')
 }
 
 export const ruleApi = {

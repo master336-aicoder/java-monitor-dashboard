@@ -44,6 +44,23 @@ public class AlertEvent {
 
     private String ackBy;
 
+    private Long assigneeId;
+
+    private String assigneeName;
+
+    /** 1 when a silence window muted the breach that opened this incident. */
+    private Integer silenced;
+
+    private String escalateLevel;
+
+    private LocalDateTime escalateAt;
+
+    /** Mean time to acknowledge, seconds. */
+    private Integer mttaSec;
+
+    /** Mean time to resolve, seconds. */
+    private Integer mttrSec;
+
     private LocalDateTime closeAt;
 
     private String closeBy;

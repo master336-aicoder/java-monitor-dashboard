@@ -28,6 +28,12 @@ public class AlertRule {
 
     private Integer durationSec;
 
+    /** Escalate when still unacknowledged after N minutes; 0 disables escalation. */
+    private Integer escalateMinutes;
+
+    /** Level to raise the incident to on escalation. */
+    private String escalateLevel;
+
     private String level;
 
     private String expr;

@@ -32,6 +32,8 @@ public enum ErrorCode {
     A4002("A4002", "alert event not found", 404),
     A4003("A4003", "alert rule expression invalid", 400),
     A4004("A4004", "notify channel not found", 404),
+    A4005("A4005", "alert silence not found", 404),
+    A4006("A4006", "notification not found", 404),
 
     A5001("A5001", "user not found", 404),
     A5002("A5002", "user disabled", 403),
