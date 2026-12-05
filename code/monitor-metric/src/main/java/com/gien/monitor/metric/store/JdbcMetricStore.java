@@ -94,14 +94,20 @@ public class JdbcMetricStore implements MetricStore {
         for (int i = 0; i < objectIds.size(); i++) {
             placeholders.append(i == 0 ? "?" : ", ?");
         }
-        String sql = "SELECT object_type, object_id, metric_key, ts, value FROM metric_raw r "
+        // A correlated "ts = (SELECT MAX(ts) ...)" subquery is re-evaluated per candidate row and
+        // degrades to a full index scan on every partition; the derived-table form resolves the
+        // latest timestamp once per object and then joins back by (object_id, ts).
+        String sql = "SELECT r.object_type, r.object_id, r.metric_key, r.ts, r.value FROM metric_raw r "
+                + "JOIN (SELECT object_id, MAX(ts) AS mts FROM metric_raw "
                 + "WHERE object_type = ? AND metric_key = ? AND object_id IN (" + placeholders + ") "
-                + "AND ts = (SELECT MAX(ts) FROM metric_raw x WHERE x.object_type = r.object_type "
-                + "AND x.metric_key = r.metric_key AND x.object_id = r.object_id)";
+                + "GROUP BY object_id) t ON t.object_id = r.object_id AND t.mts = r.ts "
+                + "WHERE r.object_type = ? AND r.metric_key = ?";
         List<Object> args = new ArrayList<>();
         args.add(objectType);
         args.add(metricKey);
         args.addAll(objectIds);
+        args.add(objectType);
+        args.add(metricKey);
         return jdbcTemplate.query(sql, (rs, rowNum) -> new MetricPoint(
                 rs.getString("object_type"),
                 rs.getString("object_id"),
