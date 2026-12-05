@@ -65,8 +65,8 @@
               <input v-model="pwd.confirm" type="password" class="form-control form-control-sm" />
             </div>
           </div>
-          <div v-if="policy" class="hint-box mt-2">
-            <i class="bi bi-info-circle"></i> 密码要求：{{ policy.hints?.join('；') }}
+          <div v-if="policyHints.length" class="hint-box mt-2">
+            <i class="bi bi-info-circle"></i> 密码要求：{{ policyHints.join('；') }}
           </div>
           <button class="btn btn-primary btn-sm mt-3" @click="changePassword">更新密码</button>
         </div>
@@ -135,6 +135,16 @@ const form = reactive({ realName: '', email: '', phone: '' })
 const pwd = reactive({ oldPassword: '', newPassword: '', confirm: '' })
 
 const mustChange = computed(() => !!auth.mustChangePassword)
+const policyHints = computed(() => {
+  const p = policy.value
+  if (!p) return []
+  if (Array.isArray(p.hints) && p.hints.length) return p.hints
+  const hints = []
+  if (p.minLength) hints.push(`长度不少于 ${p.minLength} 位`)
+  if (p.complexity) hints.push(`包含大写字母、小写字母、数字、特殊符号中的至少 ${p.complexity} 类`)
+  if (p.expireDays) hints.push(`每 ${p.expireDays} 天需要更换密码`)
+  return hints
+})
 const initials = computed(() => {
   const name = profile.value.realName || profile.value.username || '?'
   return name.slice(0, 1).toUpperCase()
