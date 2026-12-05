@@ -40,8 +40,19 @@ public class AuditService {
     }
 
     public PageResult<AuditLog> page(PageQuery query, String action) {
+        return page(query, action, null, null);
+    }
+
+    /**
+     * @param action   optional action filter, e.g. LOGIN
+     * @param username optional exact username filter (used for a single user's login history)
+     * @param result   optional result filter, SUCCESS or FAILED
+     */
+    public PageResult<AuditLog> page(PageQuery query, String action, String username, String result) {
         LambdaQueryWrapper<AuditLog> wrapper = new LambdaQueryWrapper<AuditLog>()
                 .eq(StringUtils.hasText(action), AuditLog::getAction, action)
+                .eq(StringUtils.hasText(username), AuditLog::getUsername, username)
+                .eq(StringUtils.hasText(result), AuditLog::getResult, result)
                 .and(StringUtils.hasText(query.getKeyword()), w -> w
                         .like(AuditLog::getUsername, query.getKeyword())
                         .or().like(AuditLog::getResource, query.getKeyword()))

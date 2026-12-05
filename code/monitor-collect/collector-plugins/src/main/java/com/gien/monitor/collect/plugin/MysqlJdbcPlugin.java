@@ -56,7 +56,8 @@ public class MysqlJdbcPlugin implements CollectorPlugin {
             }
             Map<String, String> status = query(connection, "SHOW GLOBAL STATUS");
             Map<String, String> variables = query(connection, "SHOW GLOBAL VARIABLES");
-            List<MetricPoint> points = toPoints(PluginSupport.objectId(context), status, variables);
+            Double slaveDelaySec = slaveDelaySec(connection);
+            List<MetricPoint> points = toPoints(PluginSupport.objectId(context), status, variables, slaveDelaySec);
             return CollectResult.ok(points, System.currentTimeMillis() - started);
         } catch (Exception ex) {
             return CollectResult.fail("E4202", "mysql collection failed: " + ex.getMessage(),
@@ -64,7 +65,40 @@ public class MysqlJdbcPlugin implements CollectorPlugin {
         }
     }
 
-    private List<MetricPoint> toPoints(String target, Map<String, String> status, Map<String, String> variables) {
+    /**
+     * Replication delay in seconds, read from SHOW REPLICA STATUS (MySQL 8.0.22+) with a fallback to
+     * SHOW SLAVE STATUS for older servers.
+     *
+     * @return the reported delay, or {@code null} when the server is not a replica, the statement is
+     *         unsupported or the delay column is NULL (replication thread not running)
+     */
+    private Double slaveDelaySec(Connection connection) {
+        for (String sql : new String[]{"SHOW REPLICA STATUS", "SHOW SLAVE STATUS"}) {
+            try (Statement statement = connection.createStatement();
+                 ResultSet rs = statement.executeQuery(sql)) {
+                if (!rs.next()) {
+                    // Statement accepted but no row: this server is not a replica.
+                    return null;
+                }
+                Double delay = column(rs, "Seconds_Behind_Source");
+                return delay != null ? delay : column(rs, "Seconds_Behind_Master");
+            } catch (Exception ex) {
+                log.debug("mysql statement [{}] not usable: {}", sql, ex.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private Double column(ResultSet rs, String name) {
+        try {
+            return PluginSupport.parseDouble(rs.getString(name));
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private List<MetricPoint> toPoints(String target, Map<String, String> status, Map<String, String> variables,
+                                       Double slaveDelaySec) {
         PluginSupport.Builder builder = PluginSupport.builder("COMPONENT", target);
         double uptime = num(status.get("Uptime"));
         double questions = num(status.get("Questions"));
@@ -94,6 +128,8 @@ public class MysqlJdbcPlugin implements CollectorPlugin {
             builder.add("mysql.buffer_pool_used_pct", (poolTotal - poolFree) / poolTotal * 100.0);
         }
         builder.add("mysql.slave_running", "ON".equalsIgnoreCase(status.getOrDefault("Slave_running", "OFF")) ? 1 : 0);
+        // Only replicas report a delay; stand-alone servers leave the metric absent.
+        builder.add("mysql.slave_delay_sec", slaveDelaySec);
         return new ArrayList<>(builder.build());
     }
 

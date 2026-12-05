@@ -45,6 +45,11 @@ const MAPS = {
   enabled: {
     true: ['badge-soft-success', '启用'],
     false: ['badge-soft-muted', '停用']
+  },
+  user: {
+    ACTIVE: ['badge-soft-success', '启用'],
+    DISABLED: ['badge-soft-muted', '停用'],
+    LOCKED: ['badge-soft-danger', '已锁定']
   }
 }
 

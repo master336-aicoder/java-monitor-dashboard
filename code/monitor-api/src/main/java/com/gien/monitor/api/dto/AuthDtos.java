@@ -20,7 +20,10 @@ public final class AuthDtos {
     }
 
     public record UserSaveRequest(String username, String password, String realName, String email, String phone,
-                                 String status, List<Long> roleIds) {
+                                 String remark, String status, List<Long> roleIds) {
+    }
+
+    public record ProfileUpdateRequest(String realName, String email, String phone) {
     }
 
     public record RoleSaveRequest(String code, String name, String remark, List<String> permissionCodes) {

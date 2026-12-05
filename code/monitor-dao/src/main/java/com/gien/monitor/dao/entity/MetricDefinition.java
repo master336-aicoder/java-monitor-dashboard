@@ -29,5 +29,14 @@ public class MetricDefinition {
     private String description;
 
     private Integer enabled;
+
+    /** SEED (bundled), MANUAL (maintained in the UI) or AUTO (discovered from ingested data). */
+    private String source;
+
+    private String remark;
+
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 }
 

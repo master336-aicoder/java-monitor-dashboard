@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ public class AlertEventController {
     private final AlertEventService eventService;
     private final AlertStreamService streamService;
 
+    @PreAuthorize("hasAuthority('alert:view')")
     @GetMapping
     public ApiResponse<PageResult<AlertEvent>> page(PageQuery query,
                                                     @RequestParam(required = false) String status,
@@ -37,26 +39,31 @@ public class AlertEventController {
         return ApiResponse.ok(eventService.page(query, status, level, objectType));
     }
 
+    @PreAuthorize("hasAuthority('alert:view')")
     @GetMapping("/active")
     public ApiResponse<List<AlertEvent>> active() {
         return ApiResponse.ok(eventService.listActive());
     }
 
+    @PreAuthorize("hasAuthority('alert:view')")
     @GetMapping("/stats")
     public ApiResponse<Map<String, Object>> stats() {
         return ApiResponse.ok(eventService.stats());
     }
 
+    @PreAuthorize("hasAuthority('alert:view')")
     @GetMapping("/{id}")
     public ApiResponse<AlertEvent> get(@PathVariable Long id) {
         return ApiResponse.ok(eventService.get(id));
     }
 
+    @PreAuthorize("hasAuthority('alert:edit')")
     @PostMapping("/{id}/ack")
     public ApiResponse<AlertEvent> ack(@PathVariable Long id) {
         return ApiResponse.ok(eventService.ack(id, CurrentUser.username()));
     }
 
+    @PreAuthorize("hasAuthority('alert:edit')")
     @PostMapping("/{id}/close")
     public ApiResponse<AlertEvent> close(@PathVariable Long id,
                                          @RequestBody(required = false) Map<String, String> body) {
@@ -64,6 +71,7 @@ public class AlertEventController {
         return ApiResponse.ok(eventService.close(id, CurrentUser.username(), note));
     }
 
+    @PreAuthorize("hasAuthority('alert:view')")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {
         return streamService.subscribe();

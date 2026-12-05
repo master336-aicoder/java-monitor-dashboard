@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -21,16 +22,19 @@ public class ConfigController {
 
     private final SysConfigService configService;
 
+    @PreAuthorize("hasAuthority('system:config')")
     @GetMapping
     public ApiResponse<List<SysConfig>> list() {
         return ApiResponse.ok(configService.list());
     }
 
+    @PreAuthorize("hasAuthority('system:config')")
     @PostMapping
     public ApiResponse<SysConfig> save(@RequestBody SysConfig config) {
         return ApiResponse.ok(configService.save(config));
     }
 
+    @PreAuthorize("hasAuthority('system:config')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         configService.delete(id);

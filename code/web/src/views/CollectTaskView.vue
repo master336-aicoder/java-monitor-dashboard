@@ -50,7 +50,7 @@
         <div class="col-6">
           <label class="form-label">目标类型</label>
           <select v-model="form.targetType" class="form-select">
-            <option value="HOST">主机</option><option value="COMPONENT">中间件</option><option value="STATIC">静态地址</option>
+            <option value="HOST">主机</option><option value="COMPONENT">中间件</option><option value="DOCKER">Docker 容器</option><option value="STATIC">静态地址</option>
           </select>
         </div>
         <div class="col-6"><label class="form-label">Cron 表达式</label><input v-model="form.cron" class="form-control" placeholder="0 */1 * * * ?" /></div>
@@ -117,7 +117,12 @@ const currentTask = ref(null)
 const form = reactive({})
 
 const PARAM_PRESETS = {
-  'linux-ssh': [
+  'ssh-linux': [
+    { key: 'port', label: '端口', value: '22' },
+    { key: 'username', label: '用户名', value: 'root' },
+    { key: 'password', label: '密码' }
+  ],
+  'ssh-docker': [
     { key: 'port', label: '端口', value: '22' },
     { key: 'username', label: '用户名', value: 'root' },
     { key: 'password', label: '密码' }
@@ -157,7 +162,7 @@ const paramPresets = computed(() => PARAM_PRESETS[form.pluginCode] || [])
 
 function resetForm (source) {
   Object.assign(form, {
-    id: null, name: '', pluginCode: 'linux-ssh', targetType: 'HOST', targetExpr: '',
+    id: null, name: '', pluginCode: 'ssh-linux', targetType: 'HOST', targetExpr: '',
     cron: '', timeoutMs: 5000, enabled: 1, params: '{}'
   }, source || {})
 }
@@ -226,7 +231,7 @@ async function reloadScheduler () {
 
 onMounted(async () => {
   plugins.value = await collectApi.plugins().catch(() => [])
-  if (!plugins.value.length) plugins.value = [{ code: 'linux-ssh', name: 'Linux SSH' }]
+  if (!plugins.value.length) plugins.value = [{ code: 'ssh-linux', name: 'Linux SSH' }]
   load()
 })
 </script>

@@ -67,7 +67,7 @@ func platformSamples() []Sample {
 		diskPct = (diskTotalGb - diskFreeGb) / diskTotalGb * 100
 	}
 
-	return []Sample{
+	base := []Sample{
 		{Key: "cpu.usage", Value: round2(stats.CPUPct)},
 		{Key: "cpu.cores", Value: stats.Cores},
 		{Key: "mem.total_mb", Value: round2(memTotalMb)},
@@ -83,4 +83,70 @@ func platformSamples() []Sample {
 		{Key: "net.tx_bytes", Value: stats.TxBytes},
 		{Key: "os.uptime_sec", Value: stats.UptimeSec},
 	}
+	samples := append([]Sample{}, base...)
+	samples = append(samples, platformExtraSamples()...)
+	return samples
+}
+
+// platformExtraSamples collects the "host deep metrics" on Windows using only
+// built-in tools: netstat for TCP states and tasklist for the process count.
+// Both are best effort; unparseable output drops the corresponding samples.
+// Docker is intentionally not collected on Windows.
+func platformExtraSamples() []Sample {
+	out := make([]Sample, 0, 4)
+	out = append(out, tcpStateSamples()...)
+	out = append(out, processCountSamples()...)
+	return out
+}
+
+// tcpStateSamples parses `netstat -ano` and counts ESTABLISHED / LISTENING
+// sockets. Both IPv4 and IPv6 rows are listed by netstat and both are counted.
+func tcpStateSamples() []Sample {
+	out, err := exec.Command("netstat", "-ano").Output()
+	if err != nil {
+		return nil
+	}
+	established, listen := 0.0, 0.0
+	parsed := false
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		// Proto LocalAddress ForeignAddress State PID
+		if len(fields) < 4 || !strings.EqualFold(fields[0], "TCP") {
+			continue
+		}
+		switch strings.ToUpper(fields[3]) {
+		case "ESTABLISHED":
+			established++
+			parsed = true
+		case "LISTENING":
+			listen++
+			parsed = true
+		}
+	}
+	if !parsed {
+		return nil
+	}
+	return []Sample{
+		{Key: "tcp.established", Value: round2(established)},
+		{Key: "tcp.listen", Value: round2(listen)},
+	}
+}
+
+// processCountSamples counts rows of `tasklist /fo csv /nh`.
+func processCountSamples() []Sample {
+	out, err := exec.Command("tasklist", "/fo", "csv", "/nh").Output()
+	if err != nil {
+		return nil
+	}
+	count := 0.0
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "\"") {
+			count++
+		}
+	}
+	if count == 0 {
+		return nil
+	}
+	return []Sample{{Key: "process.count", Value: round2(count)}}
 }

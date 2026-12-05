@@ -37,7 +37,9 @@ public enum ErrorCode {
     A5002("A5002", "user disabled", 403),
     A5003("A5003", "bad credentials", 401),
     A5004("A5004", "token expired", 401),
-    A5005("A5005", "internal error", 500);
+    A5005("A5005", "internal error", 500),
+    A5006("A5006", "account locked", 423),
+    A5007("A5007", "password policy violated", 400);
 
     private final String code;
     private final String message;

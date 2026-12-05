@@ -23,6 +23,10 @@ public class MetricIngestService implements com.gien.monitor.common.metric.Metri
     private final LatestValueService latestValueService;
     private final ObjectIdNormalizer objectIdNormalizer;
     private final ApplicationEventPublisher eventPublisher;
+    private final MetricDefinitionService definitionService;
+
+    /** Unknown metric keys are registered as disabled drafts at most once per key per JVM run. */
+    private final java.util.Set<String> draftChecked = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public int accept(List<MetricPoint> points) {
@@ -43,6 +47,7 @@ public class MetricIngestService implements com.gien.monitor.common.metric.Metri
             }
             accepted.add(point);
         }
+        registerUnknownDefinitions(accepted);
         int written = 0;
         for (int i = 0; i < accepted.size(); i += MAX_BATCH) {
             List<MetricPoint> chunk = accepted.subList(i, Math.min(i + MAX_BATCH, accepted.size()));
@@ -58,5 +63,21 @@ public class MetricIngestService implements com.gien.monitor.common.metric.Metri
         }
         log.debug("ingested {} metric points", written);
         return written;
+    }
+
+    private void registerUnknownDefinitions(List<MetricPoint> points) {
+        for (MetricPoint point : points) {
+            String key = point.metricKey();
+            if (!draftChecked.add(key)) {
+                continue;
+            }
+            try {
+                if (definitionService.registerDraft(key, point.objectType())) {
+                    log.info("registered unknown metric key as draft: {} ({})", key, point.objectType());
+                }
+            } catch (Exception ex) {
+                log.debug("register draft for {} failed: {}", key, ex.getMessage());
+            }
+        }
     }
 }

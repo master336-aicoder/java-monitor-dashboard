@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -24,26 +25,31 @@ public class RoleController {
 
     private final SysRoleService roleService;
 
+    @PreAuthorize("hasAuthority('system:role')")
     @GetMapping
     public ApiResponse<List<SysRole>> list() {
         return ApiResponse.ok(roleService.list());
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @GetMapping("/{id}")
     public ApiResponse<SysRole> get(@PathVariable Long id) {
         return ApiResponse.ok(roleService.get(id));
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @GetMapping("/{id}/permissions")
     public ApiResponse<List<String>> permissions(@PathVariable Long id) {
         return ApiResponse.ok(roleService.permissionCodesOfRole(id));
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @GetMapping("/permissions")
     public ApiResponse<List<SysPermission>> allPermissions() {
         return ApiResponse.ok(roleService.listPermissions());
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @PostMapping
     public ApiResponse<SysRole> create(@RequestBody AuthDtos.RoleSaveRequest request) {
         SysRole role = new SysRole();
@@ -53,6 +59,7 @@ public class RoleController {
         return ApiResponse.ok(roleService.save(role, request.permissionCodes()));
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @PutMapping("/{id}")
     public ApiResponse<SysRole> update(@PathVariable Long id, @RequestBody AuthDtos.RoleSaveRequest request) {
         SysRole role = new SysRole();
@@ -63,6 +70,7 @@ public class RoleController {
         return ApiResponse.ok(roleService.save(role, request.permissionCodes()));
     }
 
+    @PreAuthorize("hasAuthority('system:role')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         roleService.delete(id);

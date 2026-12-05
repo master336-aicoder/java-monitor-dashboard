@@ -25,12 +25,14 @@ public class AuthController {
     public ApiResponse<AuthService.LoginResult> login(@RequestBody AuthDtos.LoginRequest request,
                                                       HttpServletRequest servletRequest) {
         return ApiResponse.ok(authService.login(request.username(), request.password(),
-                clientIp(servletRequest)));
+                clientIp(servletRequest), servletRequest.getHeader("User-Agent")));
     }
 
     @PostMapping("/refresh")
-    public ApiResponse<AuthService.LoginResult> refresh(@RequestBody AuthDtos.RefreshRequest request) {
-        return ApiResponse.ok(authService.refresh(request.refreshToken()));
+    public ApiResponse<AuthService.LoginResult> refresh(@RequestBody AuthDtos.RefreshRequest request,
+                                                        HttpServletRequest servletRequest) {
+        return ApiResponse.ok(authService.refresh(request.refreshToken(), clientIp(servletRequest),
+                servletRequest.getHeader("User-Agent")));
     }
 
     @PostMapping("/logout")
@@ -47,7 +49,7 @@ public class AuthController {
         return ApiResponse.ok(CurrentUser.require());
     }
 
-    private String clientIp(HttpServletRequest request) {
+    static String clientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
             return forwarded.split(",")[0].trim();

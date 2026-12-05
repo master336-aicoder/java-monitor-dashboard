@@ -4,21 +4,16 @@ import com.gien.monitor.collect.spi.CollectContext;
 import com.gien.monitor.collect.spi.CollectResult;
 import com.gien.monitor.collect.spi.CollectorPlugin;
 import com.gien.monitor.common.metric.MetricPoint;
-import com.jcraft.jsch.ChannelExec;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Agentless Linux collection over SSH. A single remote script returns the load, memory, disk and
- * OS facts that are then mapped onto metric keys.
+ * Agentless Linux collection over SSH. A single remote script returns the load, memory, disk, OS,
+ * TCP, file descriptor, process, disk IO and (optionally) docker facts that are then mapped onto
+ * metric keys.
  */
 @Slf4j
 @Component
@@ -30,7 +25,22 @@ public class LinuxSshPlugin implements CollectorPlugin {
             "echo '###mem'; free -m 2>/dev/null | sed -n '2p'",
             "echo '###disk'; df -P -k / 2>/dev/null | sed -n '2p'",
             "echo '###uptime'; cut -d. -f1 /proc/uptime 2>/dev/null",
-            "echo '###os'; cat /etc/os-release 2>/dev/null | head -n 4");
+            "echo '###os'; cat /etc/os-release 2>/dev/null | head -n 4",
+            // TCP state histogram: field 4 of /proc/net/tcp{,6} is the hex state code.
+            "echo '###tcp'; cat /proc/net/tcp /proc/net/tcp6 2>/dev/null"
+                    + " | awk 'FNR>1 {print $4}' | sort | uniq -c",
+            // Allocated file handles (first column of file-nr).
+            "echo '###fd'; cat /proc/sys/fs/file-nr 2>/dev/null | awk '{print $1}'",
+            "echo '###procs'; ls -d /proc/[0-9]* 2>/dev/null | wc -l",
+            // Sector counters of physical block devices: column 6 = read, column 10 = written.
+            // Partitions (sda1, nvme0n1p1) are excluded so their counters are not double counted.
+            "echo '###diskio'; cat /proc/diskstats 2>/dev/null"
+                    + " | awk '$3 ~ /^(sd[a-z]+|hd[a-z]+|vd[a-z]+|xvd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$/"
+                    + " {r+=$6; w+=$10} END {print r+0, w+0}'",
+            // Inode usage of the root filesystem: column 2 = total inodes, column 3 = used.
+            "echo '###inode'; df -P -i -k / 2>/dev/null | sed -n '2p'",
+            // Optional section: absent docker CLI or missing permission simply yields no output.
+            "echo '###docker'; " + DockerMetrics.COMMAND);
 
     @Override
     public String code() {
@@ -49,7 +59,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
 
     @Override
     public boolean testConnection(CollectContext context) {
-        try (SshConnection connection = connect(context)) {
+        try (SshExec.Connection connection = SshExec.connect(context)) {
             return connection != null && !connection.exec("echo ok", context.getTimeoutMs()).isBlank();
         } catch (Exception ex) {
             log.debug("ssh test connection to {} failed: {}", context.getTarget(), ex.getMessage());
@@ -60,7 +70,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
     @Override
     public CollectResult collect(CollectContext context) {
         long started = System.currentTimeMillis();
-        try (SshConnection connection = connect(context)) {
+        try (SshExec.Connection connection = SshExec.connect(context)) {
             if (connection == null) {
                 return CollectResult.fail("E4001", "ssh session could not be established", 0);
             }
@@ -78,6 +88,7 @@ public class LinuxSshPlugin implements CollectorPlugin {
         Double load1 = null;
         Double cores = null;
         String section = "";
+        List<String> dockerLines = new ArrayList<>();
         for (String rawLine : output.split("\\R")) {
             String line = rawLine.trim();
             if (line.startsWith("###")) {
@@ -108,6 +119,10 @@ public class LinuxSshPlugin implements CollectorPlugin {
                         Double used = PluginSupport.parseDouble(parts[2]);
                         builder.add("mem.total_mb", total);
                         builder.add("mem.used_mb", used);
+                        // "available" is the last column of "free -m"; absent on very old releases.
+                        if (parts.length >= 7) {
+                            builder.add("mem.available_mb", PluginSupport.parseDouble(parts[6]));
+                        }
                         if (total != null && used != null && total > 0) {
                             builder.add("mem.usage_pct", used / total * 100.0);
                         }
@@ -126,6 +141,43 @@ public class LinuxSshPlugin implements CollectorPlugin {
                     }
                 }
                 case "uptime" -> builder.add("os.uptime_sec", PluginSupport.parseDouble(line));
+                case "tcp" -> {
+                    // "<count> <hex state>" as produced by "sort | uniq -c".
+                    String[] parts = line.split("\\s+");
+                    if (parts.length >= 2) {
+                        Double count = PluginSupport.parseDouble(parts[0]);
+                        switch (parts[1].toUpperCase()) {
+                            case "01" -> builder.add("tcp.established", count);
+                            case "0A" -> builder.add("tcp.listen", count);
+                            case "06" -> builder.add("tcp.time_wait", count);
+                            default -> {
+                            }
+                        }
+                    }
+                }
+                case "fd" -> builder.add("os.fd_used", PluginSupport.parseDouble(line));
+                case "inode" -> {
+                    String[] parts = line.split("\\s+");
+                    if (parts.length >= 3) {
+                        Double inodes = PluginSupport.parseDouble(parts[1]);
+                        Double usedInodes = PluginSupport.parseDouble(parts[2]);
+                        if (inodes != null && usedInodes != null && inodes > 0) {
+                            builder.add("disk.inode_usage_pct", usedInodes / inodes * 100.0);
+                        }
+                    }
+                }
+                case "procs" -> builder.add("process.count", PluginSupport.parseDouble(line));
+                case "diskio" -> {
+                    // Raw 512-byte sector counters: read sectors then written sectors.
+                    String[] parts = line.split("\\s+");
+                    if (parts.length >= 2) {
+                        Double readSectors = PluginSupport.parseDouble(parts[0]);
+                        Double writeSectors = PluginSupport.parseDouble(parts[1]);
+                        builder.add("disk.io_read_kb", readSectors == null ? null : readSectors * 512.0 / 1024.0);
+                        builder.add("disk.io_write_kb", writeSectors == null ? null : writeSectors * 512.0 / 1024.0);
+                    }
+                }
+                case "docker" -> dockerLines.add(line);
                 case "os" -> {
                     int idx = line.indexOf('=');
                     if (idx > 0) {
@@ -144,76 +196,9 @@ public class LinuxSshPlugin implements CollectorPlugin {
         if (load1 != null && cores != null && cores > 0) {
             builder.add("cpu.usage", Math.min(100.0, load1 / cores * 100.0));
         }
+        // Docker is optional: without a CLI/daemon the section stays empty and no docker.* is emitted.
+        DockerMetrics.addTo(builder, DockerMetrics.parse(dockerLines));
         List<MetricPoint> points = new ArrayList<>(builder.build());
         return points;
-    }
-
-    private SshConnection connect(CollectContext context) throws Exception {
-        String user = context.secret("username");
-        String password = context.secret("password");
-        int port = context.getPort() == null ? 22 : context.getPort();
-        if (user == null) {
-            return null;
-        }
-        JSch jsch = new JSch();
-        Session session = jsch.getSession(user, context.getTarget(), port);
-        session.setPassword(password == null ? "" : password);
-        session.setConfig("StrictHostKeyChecking", "no");
-        session.setTimeout(context.getTimeoutMs() == null ? 5000 : context.getTimeoutMs());
-        session.connect();
-        return new SshConnection(session);
-    }
-
-    private static final class SshConnection implements AutoCloseable {
-
-        private final Session session;
-
-        SshConnection(Session session) {
-            this.session = session;
-        }
-
-        String exec(String command, Integer timeoutMs) throws Exception {
-            ChannelExec channel = (ChannelExec) session.openChannel("exec");
-            channel.setCommand(command);
-            ByteArrayOutputStream error = new ByteArrayOutputStream();
-            channel.setErrStream(error);
-            InputStream in = channel.getInputStream();
-            channel.connect(timeoutMs == null ? 5000 : timeoutMs);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            long deadline = System.currentTimeMillis() + (timeoutMs == null ? 5000 : timeoutMs);
-            while (true) {
-                while (in.available() > 0) {
-                    int read = in.read(buffer);
-                    if (read < 0) {
-                        break;
-                    }
-                    out.write(buffer, 0, read);
-                }
-                if (channel.isClosed()) {
-                    if (in.available() > 0) {
-                        continue;
-                    }
-                    break;
-                }
-                if (System.currentTimeMillis() > deadline) {
-                    throw new IllegalStateException("ssh command timeout");
-                }
-                Thread.sleep(50);
-            }
-            channel.disconnect();
-            String stderr = error.toString(StandardCharsets.UTF_8);
-            if (!stderr.isBlank()) {
-                log.debug("ssh stderr: {}", stderr.trim());
-            }
-            return out.toString(StandardCharsets.UTF_8);
-        }
-
-        @Override
-        public void close() {
-            if (session != null && session.isConnected()) {
-                session.disconnect();
-            }
-        }
     }
 }

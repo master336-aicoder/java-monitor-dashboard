@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -29,12 +30,12 @@ public class JwtService {
         this.issuer = issuer;
     }
 
-    public String createAccessToken(LoginUser user) {
-        return build(user, accessTtlSeconds, "access");
+    public String createAccessToken(LoginUser user, String jti, int tokenVersion) {
+        return build(user, accessTtlSeconds, "access", jti, tokenVersion);
     }
 
-    public String createRefreshToken(LoginUser user) {
-        return build(user, refreshTtlSeconds, "refresh");
+    public String createRefreshToken(LoginUser user, int tokenVersion) {
+        return build(user, refreshTtlSeconds, "refresh", UUID.randomUUID().toString(), tokenVersion);
     }
 
     public long accessTtlSeconds() {
@@ -45,16 +46,39 @@ public class JwtService {
         return refreshTtlSeconds;
     }
 
-    private String build(LoginUser user, long ttlSeconds, String type) {
+    public String newJti() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    public String jti(Claims claims) {
+        return claims.getId();
+    }
+
+    public int tokenVersion(Claims claims) {
+        Integer version = claims.get("tv", Integer.class);
+        return version == null ? 0 : version;
+    }
+
+    public String type(Claims claims) {
+        return claims.get("type", String.class);
+    }
+
+    public Date expiresAt(Claims claims) {
+        return claims.getExpiration();
+    }
+
+    private String build(LoginUser user, long ttlSeconds, String type, String jti, int tokenVersion) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .issuer(issuer)
                 .subject(String.valueOf(user.userId()))
+                .id(jti)
                 .claim("username", user.username())
                 .claim("realName", user.realName())
                 .claim("roles", user.roles())
                 .claim("permissions", user.permissions())
                 .claim("type", type)
+                .claim("tv", tokenVersion)
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + ttlSeconds * 1000))
                 .signWith(key)

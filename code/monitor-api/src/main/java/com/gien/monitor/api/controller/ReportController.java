@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,33 +41,39 @@ public class ReportController {
     private final ReportTaskService taskService;
     private final ReportSubscriptionService subscriptionService;
 
+    @PreAuthorize("hasAuthority('report:view')")
     @GetMapping("/templates")
     public ApiResponse<List<ReportTemplate>> templates() {
         return ApiResponse.ok(templateService.list());
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @PostMapping("/templates")
     public ApiResponse<ReportTemplate> saveTemplate(@RequestBody ReportTemplate template) {
         return ApiResponse.ok(templateService.save(template));
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @DeleteMapping("/templates/{id}")
     public ApiResponse<Void> deleteTemplate(@PathVariable Long id) {
         templateService.delete(id);
         return ApiResponse.ok();
     }
 
+    @PreAuthorize("hasAuthority('report:view')")
     @GetMapping("/tasks")
     public ApiResponse<PageResult<ReportTask>> tasks(PageQuery query,
                                                      @RequestParam(required = false) String status) {
         return ApiResponse.ok(taskService.page(query, status));
     }
 
+    @PreAuthorize("hasAuthority('report:view')")
     @GetMapping("/tasks/{id}")
     public ApiResponse<ReportTask> task(@PathVariable Long id) {
         return ApiResponse.ok(taskService.get(id));
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @PostMapping("/tasks")
     public ApiResponse<ReportTask> createTask(@RequestBody ReportTask task) {
         ReportTask created = taskService.create(task);
@@ -74,17 +81,20 @@ public class ReportController {
         return ApiResponse.ok(created);
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @PostMapping("/tasks/{id}/generate")
     public ApiResponse<ReportTask> generate(@PathVariable Long id) {
         return ApiResponse.ok(taskService.generate(id));
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @DeleteMapping("/tasks/{id}")
     public ApiResponse<Void> deleteTask(@PathVariable Long id) {
         taskService.delete(id);
         return ApiResponse.ok();
     }
 
+    @PreAuthorize("hasAuthority('report:view')")
     @GetMapping("/tasks/{id}/download")
     public ResponseEntity<Resource> download(@PathVariable Long id) throws java.io.IOException {
         ReportTask task = taskService.get(id);
@@ -105,16 +115,19 @@ public class ReportController {
                 .body(new FileSystemResource(path));
     }
 
+    @PreAuthorize("hasAuthority('report:view')")
     @GetMapping("/subscriptions")
     public ApiResponse<List<ReportSubscription>> subscriptions() {
         return ApiResponse.ok(subscriptionService.list());
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @PostMapping("/subscriptions")
     public ApiResponse<ReportSubscription> saveSubscription(@RequestBody ReportSubscription subscription) {
         return ApiResponse.ok(subscriptionService.save(subscription));
     }
 
+    @PreAuthorize("hasAuthority('report:edit')")
     @DeleteMapping("/subscriptions/{id}")
     public ApiResponse<Void> deleteSubscription(@PathVariable Long id) {
         subscriptionService.delete(id);

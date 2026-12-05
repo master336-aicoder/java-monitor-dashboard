@@ -56,6 +56,11 @@ async function submit () {
   try {
     const data = await authApi.login(form.username, form.password)
     setSession(data)
+    // A freshly created or admin-reset account must change its password before using the platform.
+    if (data.mustChangePassword) {
+      router.replace('/profile?tab=password&force=1')
+      return
+    }
     router.replace(route.query.redirect || '/')
   } catch (e) {
     error.value = e.message

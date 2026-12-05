@@ -23,7 +23,8 @@ const routes = [
       { path: 'roles', name: 'roles', component: () => import('../views/RoleView.vue'), meta: { title: '角色权限' } },
       { path: 'configs', name: 'configs', component: () => import('../views/ConfigView.vue'), meta: { title: '系统参数' } },
       { path: 'dicts', name: 'dicts', component: () => import('../views/DictView.vue'), meta: { title: '数据字典' } },
-      { path: 'audit-logs', name: 'audit-logs', component: () => import('../views/AuditView.vue'), meta: { title: '审计日志' } }
+      { path: 'audit-logs', name: 'audit-logs', component: () => import('../views/AuditView.vue'), meta: { title: '审计日志' } },
+      { path: 'profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { title: '个人中心' } }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/' }
@@ -41,6 +42,9 @@ router.beforeEach((to) => {
   }
   if (to.name === 'login' && auth.token) {
     return { name: 'overview' }
+  }
+  if (auth.token && auth.mustChangePassword && to.name !== 'profile') {
+    return { name: 'profile', query: { tab: 'password' } }
   }
   return true
 })

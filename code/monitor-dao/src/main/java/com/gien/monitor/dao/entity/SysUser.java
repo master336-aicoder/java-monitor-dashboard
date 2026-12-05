@@ -24,14 +24,29 @@ public class SysUser {
 
     private String phone;
 
+    private String remark;
+
     private String status;
 
     private LocalDateTime lastLoginAt;
+
+    private String lastLoginIp;
 
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
 
     private Integer deleted;
+
+    /** Bumped whenever every issued token must stop working (disable, password reset, force logout). */
+    private Integer tokenVersion;
+
+    private LocalDateTime pwdUpdatedAt;
+
+    private Integer failedAttempts;
+
+    private LocalDateTime lockedUntil;
+
+    private Integer mustChangePassword;
 }
 

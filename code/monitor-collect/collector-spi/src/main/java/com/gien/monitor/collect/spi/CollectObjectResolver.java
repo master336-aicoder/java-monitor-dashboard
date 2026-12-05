@@ -142,6 +142,6 @@ public class CollectObjectResolver {
         }
         String value = targetType.trim().toUpperCase(Locale.ROOT);
         return "HOST".equals(value) || "LINUX".equals(value) || "WINDOWS".equals(value)
-                || "AIX".equals(value) || "SOLARIS".equals(value);
+                || "AIX".equals(value) || "SOLARIS".equals(value) || "DOCKER".equals(value);
     }
 }

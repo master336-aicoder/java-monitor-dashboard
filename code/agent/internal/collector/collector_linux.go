@@ -12,13 +12,15 @@ import (
 
 // platformSamples reads /proc and statfs; no external dependencies.
 func platformSamples() []Sample {
-	out := make([]Sample, 0, 16)
+	out := make([]Sample, 0, 32)
 	out = append(out, cpuSamples()...)
 	out = append(out, memorySamples()...)
 	out = append(out, loadSamples()...)
 	out = append(out, diskSamples("/")...)
 	out = append(out, netSamples()...)
 	out = append(out, uptimeSamples()...)
+	out = append(out, platformExtraSamples()...)
+	out = append(out, dockerSamples()...)
 	return out
 }
 

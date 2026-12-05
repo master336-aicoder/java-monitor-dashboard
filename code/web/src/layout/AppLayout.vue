@@ -41,7 +41,8 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><h6 class="dropdown-header">{{ auth.user?.username }}</h6></li>
-              <li><a class="dropdown-item" href="#" @click.prevent="showPassword = true">修改密码</a></li>
+              <li><a class="dropdown-item" href="#" @click.prevent="router.push('/profile')">个人中心</a></li>
+              <li><a class="dropdown-item" href="#" @click.prevent="router.push('/profile?tab=password')">修改密码</a></li>
               <li><hr class="dropdown-divider" /></li>
               <li><a class="dropdown-item" href="#" @click.prevent="logout">退出登录</a></li>
             </ul>
@@ -53,38 +54,19 @@
         <router-view />
       </main>
     </div>
-
-    <ModalDialog v-model="showPassword" title="修改密码" @confirm="submitPassword">
-      <div class="mb-2">
-        <label class="form-label">原密码</label>
-        <input v-model="pwdForm.oldPassword" type="password" class="form-control" />
-      </div>
-      <div class="mb-2">
-        <label class="form-label">新密码</label>
-        <input v-model="pwdForm.newPassword" type="password" class="form-control" />
-      </div>
-      <div>
-        <label class="form-label">确认新密码</label>
-        <input v-model="pwdForm.confirm" type="password" class="form-control" />
-      </div>
-    </ModalDialog>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { auth, can, clearSession } from '../stores/auth'
 import { authApi } from '../api'
 import http from '../api/http'
-import ModalDialog from '../components/ModalDialog.vue'
-import { toast } from '../components/toast'
 
 const route = useRoute()
 const router = useRouter()
 const apiHealth = ref(true)
-const showPassword = ref(false)
-const pwdForm = reactive({ oldPassword: '', newPassword: '', confirm: '' })
 const envLabel = import.meta.env.MODE === 'production' ? '生产' : '开发'
 
 const groups = [
@@ -157,25 +139,6 @@ async function logout () {
   router.push({ name: 'login' })
 }
 
-async function submitPassword () {
-  if (!pwdForm.newPassword || pwdForm.newPassword !== pwdForm.confirm) {
-    toast('两次输入的新密码不一致', 'warning')
-    return
-  }
-  try {
-    await http.post('/users/change-password', {
-      oldPassword: pwdForm.oldPassword,
-      newPassword: pwdForm.newPassword
-    })
-    toast('密码已更新', 'success')
-    showPassword.value = false
-    pwdForm.oldPassword = ''
-    pwdForm.newPassword = ''
-    pwdForm.confirm = ''
-  } catch (e) {
-    toast(e.message, 'danger')
-  }
-}
 
 onMounted(async () => {
   try {

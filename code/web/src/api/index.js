@@ -62,8 +62,14 @@ export const collectApi = {
 export const metricApi = {
   definitions: (params) => http.get('/metrics/definitions', { params }),
   allDefinitions: () => http.get('/metrics/definitions/all'),
+  getDefinition: (id) => http.get(`/metrics/definitions/${id}`),
   saveDefinition: (body) => http.post('/metrics/definitions', body),
+  updateDefinition: (id, body) => http.put(`/metrics/definitions/${id}`, body),
+  toggleDefinition: (id, enabled) => http.put(`/metrics/definitions/${id}/enabled`, null, { params: { enabled } }),
   removeDefinition: (id) => http.delete(`/metrics/definitions/${id}`),
+  catalog: (params) => http.get('/metrics/catalog', { params }),
+  categories: () => http.get('/metrics/categories'),
+  coverage: (params) => http.get('/metrics/coverage', { params }),
   series: (params) => http.get('/metrics/series', { params }),
   latest: (params) => http.get('/metrics/latest', { params }),
   latestBatch: (params) => http.get('/metrics/latest-batch', { params })
@@ -118,11 +124,28 @@ export const reportApi = {
 
 export const userApi = {
   page: (params) => http.get('/users', { params }),
+  get: (id) => http.get(`/users/${id}`),
   create: (body) => http.post('/users', body),
   update: (id, body) => http.put(`/users/${id}`, body),
   remove: (id) => http.delete(`/users/${id}`),
   roles: (id) => http.get(`/users/${id}/roles`),
-  resetPassword: (id, password) => http.post(`/users/${id}/reset-password`, { password })
+  sessions: (id) => http.get(`/users/${id}/sessions`),
+  loginHistory: (id, params) => http.get(`/users/${id}/login-history`, { params }),
+  resetPassword: (id, password) => http.post(`/users/${id}/reset-password`, { password }),
+  unlock: (id) => http.post(`/users/${id}/unlock`),
+  forceLogout: (id) => http.post(`/users/${id}/force-logout`),
+  passwordPolicy: () => http.get('/users/password-policy')
+}
+
+export const profileApi = {
+  get: () => http.get('/profile'),
+  update: (body) => http.put('/profile', body),
+  changePassword: (body) => http.post('/profile/password', body),
+  passwordPolicy: () => http.get('/profile/password-policy'),
+  sessions: () => http.get('/profile/sessions'),
+  revokeSession: (jti) => http.delete(`/profile/sessions/${jti}`),
+  revokeOthers: () => http.post('/profile/sessions/revoke-others'),
+  loginHistory: (params) => http.get('/profile/login-history', { params })
 }
 
 export const roleApi = {
